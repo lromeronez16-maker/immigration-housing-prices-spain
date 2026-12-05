@@ -33,7 +33,7 @@ El objetivo es medir la magnitud de la relación y hasta dónde puede interpreta
 
 | | Hipótesis |
 |---|---|
-| **H1** | Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial se asocia con un mayor crecimiento anual del precio (β > 0), condicionado a efectos fijos y controles. |
+| **H1** | Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial está asociado con el crecimiento anual del precio, condicionado a efectos fijos y controles. H0: β = 0, contraste bilateral: no se fija el signo de antemano. |
 | **H2** | El efecto acumulado a dos años supera al contemporáneo (ajuste lento de la oferta). |
 | **H3** | El efecto se atenúa con más construcción y puede compensarse por salidas de población nativa. |
 | **H4** | MCO/EF no identifican el efecto causal por la elección endógena del destino. El signo del sesgo es ambiguo. |
@@ -47,7 +47,8 @@ Detalle teórico, mecanismos y efectos contrapuestos: [`docs/methodology.md`](do
 | Precio de la vivienda | Valor tasado vivienda libre (€/m²) | MIVAU | Provincia, trimestral |
 | Población nacida en el extranjero | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
 | Población extranjera (por nacionalidad) | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
-| PIB, población, estructura por edades, superficie | PIB per cápita, % población 25-34 años, densidad (hab./km²) | Eurostat | NUTS-3 → provincia |
+| PIB, población, superficie | PIB per cápita (en crecimiento), densidad (hab./km², solo en el modelo en niveles) | Eurostat | NUTS-3 → provincia |
+| Estructura por edades | % población 25-34 años (descriptivo; no es control porque solo existe desde 2014) | Eurostat | NUTS-3 → provincia |
 | Tasa de paro | % población activa de 16 y más años (media de los 4 trimestres) | INE, EPA (tabla 65349) | Provincia |
 | Tipo de interés a 10 años | Rendimiento de la deuda pública a 10 años (%) | Eurostat | España |
 | Viviendas terminadas | Viviendas libres terminadas por 1.000 hab. (desde 2008) | MIVAU (VDP005_01) | Provincia |

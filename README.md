@@ -33,7 +33,7 @@ The aim is to measure the size of the relationship and how far it can be read as
 
 | | Hypothesis |
 |---|---|
-| **H1** | A net inflow of foreign-born residents equal to 1% of the provincial population is associated with higher annual price growth (β > 0), conditional on fixed effects and controls. |
+| **H1** | A net inflow of foreign-born residents equal to 1% of the provincial population is associated with annual price growth, conditional on fixed effects and controls. H0: β = 0, two-sided test: the sign is not assumed in advance. |
 | **H2** | The cumulative two-year effect exceeds the contemporaneous effect (slow supply adjustment). |
 | **H3** | The effect is weaker where more housing is built, and may be offset by native outflows. |
 | **H4** | OLS/FE do not identify the causal effect because immigrants choose their destination endogenously. The direction of the bias is ambiguous. |
@@ -47,7 +47,8 @@ Theory, transmission mechanisms and offsetting effects: [`docs/methodology.md`](
 | Housing price | Appraised value of free-market housing (€/m²) | MIVAU (Ministry of Housing) | Province, quarterly |
 | Foreign-born population | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
 | Foreign nationals (by nationality) | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
-| GDP, population, age structure, area | GDP per capita, % population aged 25-34, density (inhabitants/km²) | Eurostat | NUTS-3 → province |
+| GDP, population, area | GDP per capita (as growth), density (inhabitants/km², levels model only) | Eurostat | NUTS-3 → province |
+| Age structure | % population aged 25-34 (descriptive only; not a control because it starts in 2014) | Eurostat | NUTS-3 → province |
 | Unemployment rate | % of labour force aged 16+ (average of the 4 quarters) | INE, Labour Force Survey (EPA, table 65349) | Province |
 | 10-year interest rate | 10-year government bond yield (%) | Eurostat | Spain |
 | Completed dwellings | Completed free-market dwellings per 1,000 inhabitants (from 2008) | MIVAU (VDP005_01) | Province |

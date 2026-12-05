@@ -13,7 +13,7 @@
 
 ## 2. Hipótesis
 
-- **H1 (principal).** Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial se asocia con un mayor crecimiento del precio de la vivienda (β > 0), condicionado a efectos fijos de provincia y año y a controles económicos.
+- **H1 (principal).** Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial está asociado con el crecimiento del precio de la vivienda, condicionado a efectos fijos de provincia y año y a controles económicos. H0: β = 0, con contraste bilateral: el signo no se fija de antemano.
 - **H2.** El efecto acumulado a dos años es mayor que el efecto contemporáneo, porque la oferta de vivienda se ajusta con retraso.
 - **H3.** El efecto es menor cuando la oferta es más elástica (más construcción) y puede verse compensado por salidas de población nativa.
 - **H4.** La estimación MCO/EF está sesgada respecto del efecto causal por la elección endógena de destino de los inmigrantes. El signo del sesgo es ambiguo a priori (ver §5).
@@ -64,7 +64,8 @@ Esta normalización (Saiz, 2007; González y Ortega, 2013) permite leer β como 
 |---|---|
 | Distinta frecuencia: Padrón anual (stock a 1 de enero) frente a MIVAU trimestral | Precio anual = **media de los 4 trimestres** del año natural; los provincia-año sin los 4 trimestres se descartan. Robustez: precio del **4.º trimestre**. |
 | Distinta fecha de referencia | El stock a 1/1/(t+1) se asigna al año t ("stock a final del año t"). Así, el flujo del año t = FB(1/1/t+1) − FB(1/1/t) es la variación ocurrida **durante** el año natural t, el mismo año en que se promedia el precio. Con el precio del 4.º trimestre la alineación es exacta (final de año). |
-| Distintos periodos (Padrón 1/1/1998-1/1/2022; MIVAU 1995T1-2026) | Se usa solo la **ventana común**: años 1997-2021, es decir, Padrón 1/1/1998-1/1/2022 y precios 1997-2021. Los flujos y las variaciones de precio empiezan en 1998. |
+| Distintos periodos (Padrón 1/1/1998-1/1/2022; MIVAU 1995T1-2026) | Se usa solo la **ventana común**: años 1997-2021, es decir, Padrón 1/1/1998-1/1/2022 y precios 1997-2021. Los flujos y las variaciones de precio empiezan en 1998. Los modelos con controles empiezan en 2003 porque la EPA provincial empieza en 2002. |
+| Extensión más allá de 2021 | El Padrón termina el 1/1/2022. El panel extendido (`panel_provincial_ecp.csv`) usa la Estadística Continua de Población (INE, tabla 79278), una serie homogénea desde el 1/1/2002, con la misma regla de fechas. No se empalman Padrón y ECP: cada panel usa una sola fuente en todo su periodo, y se comparan sobre los mismos años (sección 8). |
 | Ceros en el MIVAU | El MIVAU publica 0 cuando no difunde el dato (pocas tasaciones). Se tratan como **ausentes**: 17 trimestres, concentrados en 2011-2013 en provincias pequeñas, y 10 provincia-año descartados. Tratarlos como precios generaba variaciones anuales espurias de hasta ±138 %. |
 | Duplicados en el MIVAU | 110 filas duplicadas exactas (serie de Navarra) eliminadas. |
 | CCAA uniprovinciales | Madrid, Asturias, Murcia y Navarra solo aparecen como "Total CCAA" en el MIVAU: se asignan a su provincia. |
@@ -118,24 +119,38 @@ La idea es que los recién llegados se instalan donde ya hay redes de compatriot
 
 | Variable | Justificación | Fuente | Escala | Estado |
 |---|---|---|---|---|
-| ln PIB per cápita / crecimiento del PIB pc | Renta y demanda solvente de vivienda | Eurostat `nama_10r_3gdp` | Provincia | Implementada |
-| Tasa de paro | Ciclo laboral; atrae o expulsa población | Eurostat `lfst_r_lfu3rt` (EPA) | **CCAA** | Implementada (escala CCAA) |
-| ln densidad | Escasez de suelo y aglomeración | Eurostat `demo_r_d3area` + población | Provincia | Implementada |
-| % población 25-34 | Edad de formación de hogares | Eurostat `demo_r_pjangrp3` | Provincia | Implementada |
-| Viviendas terminadas por 1.000 hab. (t−1) | Oferta nueva; retardada por su endogeneidad | MIVAU | Provincia | Implementada (fichero manual opcional) |
+| ln PIB per cápita / crecimiento del PIB pc | Renta y demanda solvente de vivienda | Eurostat `nama_10r_3gdp` | Provincia | **Modelo principal** (2000-2023) |
+| Tasa de paro / variación | Ciclo laboral; atrae o expulsa población | INE, EPA, tabla 65349 (media de los 4 trimestres) | **Provincia** | **Modelo principal** (desde 2002). Sustituye al paro por CCAA de Eurostat, que se conserva como variable descriptiva |
+| ln densidad | Escasez de suelo y aglomeración | Eurostat `demo_r_d3area` + población | Provincia | Solo en el modelo en niveles (en diferencias la absorben los efectos fijos) |
+| % población 25-34 | Edad de formación de hogares | Eurostat `demo_r_pjangrp3` | Provincia | **Solo descriptiva**: empieza en 2014 y recortaría la muestra a 2015-2021 |
+| Viviendas libres terminadas por 1.000 hab. (t−1) | Oferta nueva; retardada por su endogeneidad | MIVAU, VDP005_01 | Provincia | Especificación aparte (2009-2021): la serie empieza en 2008 |
 | Tipo de interés a 10 años | Coste de financiación | Eurostat `irt_lt_mcby_a` | Nacional | Solo MCO agrupado (absorbido por τ<sub>t</sub>) |
 | Salario medio | Capacidad de pago | AEAT, *Mercado de trabajo y pensiones en las fuentes tributarias* | Provincia | **No incorporada** (pendiente) |
-| Renta de los hogares | Capacidad de pago | INE, *Atlas de distribución de renta de los hogares* (desde 2015) | Provincia/municipio | **No incorporada** (serie corta) |
+| Crecimiento de la renta neta por persona | Capacidad de pago | INE, *Atlas de Distribución de Renta de los Hogares*, tabla 53689 (2015-2024) | Provincia | Especificación aparte en el panel ECP (2016-2023) |
 | Stock de vivienda | Oferta acumulada | INE, Censos 2011 y 2021 | Provincia | **No incorporada** (solo años censales) |
 | Actividad turística | Demanda no residencial | INE, Encuesta de Ocupación Hotelera (pernoctaciones) | Provincia | **No incorporada** (pendiente) |
 
-**Controles «malos».** No se controla por el crecimiento de la población nativa ni por el empleo contemporáneo, porque pueden ser consecuencia de la inmigración. Condicionar en ellos sesgaría β (Angrist y Pischke, 2009).
+**Controles «malos».** No se controla por el crecimiento de la población nativa ni por el empleo contemporáneo, porque pueden ser consecuencia de la inmigración. Condicionar en ellos sesgaría β (Angrist y Pischke, 2009). El PIB per cápita y el paro también pueden verse afectados por la inmigración; por eso se presentan siempre los modelos **con y sin controles**.
+
+**Comparar sobre la misma muestra.** Los controles no cubren el mismo periodo que las variables principales (EPA desde 2002, viviendas terminadas desde 2008, renta desde 2015). Como las observaciones con algún control vacío se descartan, añadir un control también cambia la muestra. Para separar ambos efectos, cada modelo con un control nuevo se compara con el mismo modelo sin ese control estimado sobre exactamente las mismas observaciones.
 
 ## 7. Limitaciones conocidas
 
 - El **valor tasado** no es un precio de transacción. Se suaviza respecto al mercado y depende de la composición de las viviendas tasadas. Lo ideal sería contrastarlo con el índice de precios del INE (IPV, por CCAA desde 2007) y con precios notariales o registrales.
 - Los precios son **nominales**. Los efectos fijos de año absorben la inflación común, pero no las diferencias de inflación entre provincias.
-- El flujo es **neto** y procede del Padrón. Infrarregistro, depuraciones por caducidad de inscripciones de extranjeros no comunitarios y cambios metodológicos (por ejemplo, la Estadística Continua de Población desde 2021) pueden generar saltos.
+- El flujo es **neto** y procede del Padrón. Infrarregistro, depuraciones por caducidad de inscripciones de extranjeros no comunitarios y cambios metodológicos pueden generar saltos. El Padrón cuenta hasta un 8 % más de nacidos en el extranjero que la ECP en 2001-2002 y un 0,6 % más en 2021 (`results/tables/comparacion_padron_ecp.csv`). Ese error de medida en los flujos tiende a sesgar β hacia cero, lo que es coherente con que β sea mayor con la ECP (sección 8).
+- El PIB provincial de Eurostat termina en 2023: los modelos con controles del panel extendido acaban ese año.
+- La renta del ADRH no cubre todos los años en Araba/Álava (2015-2019), Navarra (2015-2020) y Gipuzkoa (2015), y en Bizkaia y Gipuzkoa sus componentes no se recogen de forma exhaustiva.
 - La **escala provincial** mezcla mercados urbanos y rurales muy distintos y puede ocultar efectos dentro de la provincia (Accetturo et al., 2014).
 - Con 52 provincias el número de clusters es moderado. Los p-valores con pocos clusters pueden ser optimistas (Cameron, Gelbach y Miller, 2008).
 - La **versión municipal** no está implementada en esta versión.
+
+## 8. Extensión hasta 2023 y fuente de población
+
+Implementada en `stage_extension` (`src/analysis.py`); resultados en `results/tables/tabla_5_extension_ecp_renta.*` y en el notebook 06.
+
+1. **Misma especificación, mismos años (2003-2021), distinta fuente:** Padrón frente a ECP. Aísla el efecto de la fuente de población.
+2. **Periodo extendido:** modelo principal con la ECP hasta el último año con todos los controles (2023), y subperiodos 2014-2019 y 2020 en adelante.
+3. **Renta de los hogares:** con y sin crecimiento de la renta neta por persona, sobre las mismas observaciones (2016-2023).
+
+El instrumento *shift-share* no se extiende: la ECP no publica nacionalidades individuales por provincia, solo agrupaciones de países.

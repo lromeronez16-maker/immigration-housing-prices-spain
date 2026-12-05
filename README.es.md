@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-> **Estado del proyecto:** estimado con datos oficiales del INE (Padrón, tablas 03005 y 03006; EPA, tabla 65349; Estadística Continua de Población, tabla 79278; Atlas de Distribución de Renta de los Hogares, tabla 53689), del MIVAU (valor tasado, VDP006_01; viviendas terminadas, VDP005_01) y de Eurostat (PIB provincial) para **52 provincias**. Modelo principal: Padrón, 2003-2021, con controles económicos. Extensión con la ECP: 2003-2023.
+> **Estado del proyecto:** estimado con datos oficiales del INE, el MIVAU y Eurostat para las 52 provincias. El modelo principal usa el Padrón (2003-2021, con controles económicos) y la extensión, la Estadística Continua de Población (2003-2023).
 
 ---
 
@@ -18,7 +18,7 @@ Entre comienzos de los años 2000 y la actualidad, España ha vivido dos grandes
 Este proyecto construye un **panel de las 52 provincias españolas** con datos oficiales (INE, MIVAU y Eurostat) y estima la relación entre el crecimiento de la población nacida en el extranjero y el crecimiento del precio de la vivienda. Avanza en varios pasos:
 
 1. **Análisis descriptivo** de la evolución y la distribución territorial de ambas variables.
-2. **MCO agrupado** con controles económicos y demográficos.
+2. **MCO agrupado** con controles económicos.
 3. **Panel con efectos fijos** de provincia y año, errores agrupados por provincia, retardos distribuidos y contrastes de significatividad conjunta.
 4. **Variables instrumentales** *shift-share* (Card, 2001; González y Ortega, 2013) basadas en la distribución histórica de cada nacionalidad entre provincias, con una discusión explícita de sus supuestos y riesgos.
 5. **Robustez**: definiciones alternativas, exclusión de provincias atípicas y de valores extremos, subperiodos del ciclo, *leave-one-province-out*, multicolinealidad y autocorrelación.
@@ -33,7 +33,7 @@ El objetivo es medir la magnitud de la relación y hasta dónde puede interpreta
 
 | | Hipótesis |
 |---|---|
-| **H1** | Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial está asociado con el crecimiento anual del precio, condicionado a efectos fijos y controles. H0: β = 0, contraste bilateral: no se fija el signo de antemano. |
+| **H1** | Un flujo neto de población nacida en el extranjero equivalente al 1 % de la población provincial está asociado con el crecimiento anual del precio, condicionado a efectos fijos y controles. Se contrasta H0: β = 0 de forma bilateral, sin fijar el signo de antemano. |
 | **H2** | El efecto acumulado a dos años supera al contemporáneo (ajuste lento de la oferta). |
 | **H3** | El efecto se atenúa con más construcción y puede compensarse por salidas de población nativa. |
 | **H4** | MCO/EF no identifican el efecto causal por la elección endógena del destino. El signo del sesgo es ambiguo. |
@@ -44,16 +44,16 @@ Detalle teórico, mecanismos y efectos contrapuestos: [`docs/methodology.md`](do
 
 | Concepto | Variable | Fuente | Escala |
 |---|---|---|---|
-| Precio de la vivienda | Valor tasado vivienda libre (€/m²) | MIVAU | Provincia, trimestral |
-| Población nacida en el extranjero | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
-| Población extranjera (por nacionalidad) | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
+| Precio de la vivienda | Valor tasado de la vivienda libre (€/m²) | MIVAU (VDP006_01) | Provincia, trimestral |
+| Población nacida en el extranjero | Stock a 1 de enero | INE, Padrón continuo | Provincia |
+| Población extranjera (por nacionalidad) | Stock a 1 de enero | INE, Padrón continuo | Provincia |
 | Población por país de nacimiento y nacionalidad (extensión) | Stock a 1 de enero, serie homogénea 2002-2026 | INE, Estadística Continua de Población (tabla 79278) | Provincia |
+| PIB, población y superficie | PIB per cápita (en tasa de crecimiento) y densidad (hab./km², solo en el modelo en niveles) | Eurostat | NUTS-3 → provincia |
+| Tasa de paro | % de la población activa de 16 y más años (media de los 4 trimestres) | INE, EPA (tabla 65349) | Provincia |
 | Renta de los hogares | Renta neta media por persona (€), desde 2015 | INE, Atlas de Distribución de Renta de los Hogares (tabla 53689) | Provincia |
-| PIB, población, superficie | PIB per cápita (en crecimiento), densidad (hab./km², solo en el modelo en niveles) | Eurostat | NUTS-3 → provincia |
-| Estructura por edades | % población 25-34 años (descriptivo; no es control porque solo existe desde 2014) | Eurostat | NUTS-3 → provincia |
-| Tasa de paro | % población activa de 16 y más años (media de los 4 trimestres) | INE, EPA (tabla 65349) | Provincia |
+| Viviendas terminadas | Viviendas libres terminadas por 1.000 hab., desde 2008 | MIVAU (VDP005_01) | Provincia |
+| Estructura por edades | % de población de 25 a 34 años (solo descriptiva: empieza en 2014) | Eurostat | NUTS-3 → provincia |
 | Tipo de interés a 10 años | Rendimiento de la deuda pública a 10 años (%) | Eurostat | España |
-| Viviendas terminadas | Viviendas libres terminadas por 1.000 hab. (desde 2008) | MIVAU (VDP005_01) | Provincia |
 
 Se distingue explícitamente entre **población nacida en el extranjero**, **población extranjera** (nacionalidad) y **flujos netos**: ver [`docs/methodology.md` §4](docs/methodology.md#4-definiciones-no-son-categorías-equivalentes). Las fuentes, las rutas de descarga y los datos no disponibles están en [`docs/data_sources.md`](docs/data_sources.md).
 
@@ -97,18 +97,23 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 
 ### Interpretación
 
-1. **La correlación bruta es engañosa.** Sin efectos fijos, β ≈ 5,5 (4,6 con controles). Con efectos fijos de provincia y año cae a 1,0-1,2. Buena parte de la asociación refleja que la inmigración y los precios se movieron juntos por el ciclo nacional, no diferencias entre provincias.
-2. **Los controles económicos no explican la asociación.** En la misma muestra (2003-2021), β pasa de 1,02 sin controles a 1,12 con controles. Los controles tienen el signo esperado (crecimiento del PIB per cápita: +0,13; variación del paro: −0,11) y son conjuntamente significativos (Wald, p = 0,005). La diferencia con el 1,20 de la muestra completa se debe al cambio de muestra (la EPA provincial empieza en 2002), no a los controles.
-3. **La oferta tampoco la explica.** Las viviendas libres terminadas (MIVAU, desde 2008) no alteran β: 1,61 con y sin ese control en la misma muestra 2009-2021; su coeficiente es −0,03 (no significativo). Que β sea mayor en 2009-2021 refleja el periodo, no el control (ver punto 5).
-4. **Asociación condicional positiva y robusta.** Se mantiene con la definición por nacionalidad (1,02), con el precio del 4.º trimestre (1,11), sin provincias atípicas (1,08), sin *outliers* (1,32) y excluyendo provincias de una en una (1,02-1,36). La magnitud es comparable a la de Saiz (2007) para EE. UU. (en torno a 1).
-5. **Heterogeneidad temporal.** β = −0,24 (p = 0,71) en la expansión (2003-2007 en esta muestra), −0,20 (p = 0,73) en la crisis de 2008-2013 y 1,51 (p = 0,001) en la recuperación desde 2014. La estimación sin controles para 1998-2007 era 0,60 (p = 0,06); con la muestra recortada la expansión queda poco representada.
-6. **Causalidad: no demostrada.** El instrumento *shift-share* es relevante (1.ª etapa: 35,8), pero el 2SLS da −0,18 con un intervalo que incluye el cero (p = 0,77); sin controles y en 1998-2021 daba 0,47 (p = 0,35). Que la estimación IV cambie tanto con la muestra indica que es muy imprecisa. **Con estos datos no puede afirmarse que la inmigración cause un aumento de los precios de la vivienda a escala provincial.** Tampoco puede descartarse un efecto moderado.
-7. **Corto frente a medio plazo.** El efecto acumulado a dos años (1,16) es similar al contemporáneo (0,98 en el modelo con retardos): no hay evidencia de que el efecto se amplifique. El segundo retardo es negativo y no significativo (−0,31).
-8. **Diagnósticos.** El test de Wooldridge detecta autocorrelación (p < 0,001), lo que justifica los errores agrupados por provincia. No hay multicolinealidad relevante (VIF máximo: 1,30).
+Sin efectos fijos, el coeficiente es 5,49. Al añadir efectos fijos de provincia y año baja a 1,20. La mayor parte de la correlación bruta se debe a que la inmigración y los precios siguieron el mismo ciclo nacional (auge hasta 2007, crisis y recuperación), y solo una parte refleja diferencias entre provincias.
+
+Los controles económicos apenas cambian el resultado. La EPA provincial empieza en 2002, así que el modelo con controles se estima para 2003-2021. En esos mismos años el coeficiente es 1,02 sin controles y 1,12 con ellos; la bajada respecto al 1,20 de la muestra completa se debe por tanto al cambio de periodo. El crecimiento del PIB per cápita (+0,13) y la variación del paro (−0,11) tienen el signo esperado y son conjuntamente significativos (Wald, p = 0,005).
+
+Las viviendas terminadas solo están disponibles desde 2008. En 2009-2021 el coeficiente es 1,61 tanto con este control como sin él, y el de las viviendas terminadas (−0,03) no es significativo. Que β sea más alto en esa muestra tiene que ver con el periodo: la asociación es mayor a partir de 2014.
+
+El resultado se mantiene con otras definiciones y muestras: 1,02 con la población de nacionalidad extranjera, 1,11 con el precio del cuarto trimestre, 1,08 sin las provincias atípicas, 1,32 sin valores extremos y entre 1,02 y 1,36 al excluir las provincias de una en una. Saiz (2007) obtiene una magnitud parecida, en torno a 1, para las ciudades de Estados Unidos.
+
+Por subperiodos, el coeficiente no es significativo en la expansión (−0,24 en 2003-2007; p = 0,71) ni en la crisis de 2008-2013 (−0,20; p = 0,73), y sí lo es en la recuperación desde 2014 (1,51; p = 0,001). En el modelo sin controles, que incluye 1998-2002, la expansión daba 0,60 (p = 0,06), de modo que el resultado de ese subperiodo depende mucho de los años disponibles.
+
+La estimación por variables instrumentales no permite hablar de causalidad. El instrumento es relevante (estadístico de primera etapa de 35,8), pero el coeficiente es −0,18, con un intervalo de −1,43 a 1,07. Sin controles y para 1998-2021 era 0,47 (p = 0,35). Que cambie tanto con la muestra indica que es una estimación muy imprecisa: con estos datos no puede afirmarse que la inmigración haga subir el precio de la vivienda a escala provincial, aunque tampoco puede descartarse un efecto moderado.
+
+El efecto acumulado a dos años (1,16) es parecido al del año en curso (0,98 en el modelo con retardos) y el segundo retardo no es significativo (−0,31), así que no hay indicios de que la relación se refuerce con el tiempo. El test de Wooldridge detecta autocorrelación (p < 0,001), por lo que los errores se agrupan por provincia. No hay problemas de multicolinealidad (VIF máximo de 1,30).
 
 ### Extensión hasta 2023 y renta de los hogares
 
-El Padrón continuo termina el 1/1/2022. Para ampliar el periodo se usa la **Estadística Continua de Población** (ECP), que da una serie homogénea por provincia, nacionalidad y país de nacimiento desde 2002, y se añade la **renta neta por persona** del Atlas de Distribución de Renta de los Hogares (desde 2015). Resultados en `results/tables/tabla_5_extension_ecp_renta.*` y en el notebook 06.
+El Padrón continuo termina el 1/1/2022. Para ampliar el periodo se usa la Estadística Continua de Población (ECP), que ofrece una serie homogénea por provincia, nacionalidad y país de nacimiento desde 2002. También se añade la renta neta por persona del Atlas de Distribución de Renta de los Hogares, disponible desde 2015. Los resultados completos están en `results/tables/tabla_5_extension_ecp_renta.*` y en el notebook 06.
 
 | Especificación (EF provincia + año) | Fuente de población | Muestra | β | IC 95 % | p |
 |---|---|---|---|---|---|
@@ -117,12 +122,13 @@ El Padrón continuo termina el 1/1/2022. Para ampliar el periodo se usa la **Est
 | **Con controles, periodo extendido** | ECP | 2003-2023 | **1,55** | 0,96 a 2,15 | <0,001 |
 | Con controles, 2020 en adelante | ECP | 2020-2023 | 1,41 | 0,58 a 2,23 | 0,001 |
 | Sin renta (misma muestra que con renta) | ECP | 2016-2023 | 1,45 | 0,72 a 2,17 | <0,001 |
-| + crecimiento de la renta neta por persona | ECP | 2016-2023 | 1,52 | 0,81 a 2,24 | <0,001 |
+| Con el crecimiento de la renta neta por persona | ECP | 2016-2023 | 1,52 | 0,81 a 2,24 | <0,001 |
 
-1. **La fuente de población importa.** Con los mismos años y la misma especificación, β es 1,12 con el Padrón y 1,50 con la ECP. El Padrón cuenta más nacidos en el extranjero que la ECP (un 8 % más en 2001, un 0,6 % en 2021), porque muchas bajas no se comunican y se corrigen después de golpe. Ese ruido en los flujos tiende a sesgar el coeficiente hacia cero (error de medida clásico); es una explicación plausible de la diferencia, no una conclusión demostrada.
-2. **La asociación se mantiene en los años recientes.** Con la ECP hasta 2023, β = 1,55, y desde 2020, con la mayor llegada de inmigrantes de la serie, 1,41 (p = 0,001).
-3. **La renta tampoco la explica.** Añadir el crecimiento de la renta neta por persona no reduce β (1,45 → 1,52, misma muestra); su propio coeficiente es +0,11 y no significativo (p = 0,14).
-4. **Limitaciones.** El PIB provincial de Eurostat solo llega a 2023, por lo que los modelos con controles terminan ese año. El instrumento *shift-share* no puede extenderse con la ECP, que no publica nacionalidades individuales por provincia. En la renta faltan años de Araba/Álava (hasta 2019), Navarra (hasta 2020) y Gipuzkoa (2015), por los datos forales.
+Con los mismos años y la misma especificación, el coeficiente es 1,12 con el Padrón y 1,50 con la ECP. Las dos fuentes no cuentan igual a la población nacida en el extranjero: en 2001 el Padrón registraba un 8 % más que la ECP y en 2021 un 0,6 % más, porque muchas personas que se marchan no se dan de baja y se eliminan del registro más tarde, en bloque. Ese ruido en los flujos sesga el coeficiente hacia cero (error de medida clásico), lo que podría explicar parte de la diferencia, aunque no se ha comprobado de forma directa.
+
+Con la ECP hasta 2023 el coeficiente es 1,55, y en 2020-2023, los años con más llegadas de toda la serie, 1,41 (p = 0,001). Añadir el crecimiento de la renta neta por persona no lo reduce (1,45 sin la renta y 1,52 con ella, en la misma muestra de 2016-2023), y el coeficiente de la renta (0,11) no es significativo (p = 0,14).
+
+Esta extensión tiene tres limitaciones. El PIB provincial de Eurostat llega solo hasta 2023, por lo que los modelos con controles terminan ese año. El instrumento *shift-share* no puede extenderse, porque la ECP no publica nacionalidades individuales por provincia. Y en la renta faltan años de Araba/Álava (hasta 2019), Navarra (hasta 2020) y Gipuzkoa (2015) por las particularidades de las haciendas forales.
 
 ![Coeficientes por especificación](results/figures/09_coeficientes_especificaciones.png)
 
@@ -132,17 +138,18 @@ El Padrón continuo termina el 1/1/2022. Para ampliar el periodo se usa la **Est
 | `results/tables/tabla_2_panel.*` | Efectos fijos, retardos, proporción, niveles |
 | `results/tables/tabla_3_iv.*` | 2SLS, primera etapa, forma reducida |
 | `results/tables/tabla_4_robustez.*` | Comparación de especificaciones |
+| `results/tables/tabla_5_extension_ecp_renta.*` | Extensión con la ECP y renta de los hogares |
+| `results/tables/comparacion_padron_ecp.csv` | Diferencia de nivel entre el Padrón y la ECP por año |
 | `results/reports/resumen_resultados.md` | Informe generado solo a partir de las estimaciones |
 
 ## Conclusiones principales
 
-1. **Existe una asociación positiva y estable.** En las provincias y años en que llega más población nacida en el extranjero, el precio de la vivienda crece más: unos 1,1 puntos porcentuales por cada flujo equivalente al 1 % de la población, con controles económicos.
-2. **No la explican ni el ciclo económico provincial ni la oferta.** Controlar por el crecimiento del PIB per cápita, el paro provincial y las viviendas terminadas no reduce el coeficiente.
-3. **La relación bruta exagera el vínculo.** Sin efectos fijos el coeficiente es 5,49; la mayor parte de la coincidencia entre inmigración y precios se explica por el ciclo nacional común a todas las provincias.
-4. **Depende de la fase del ciclo.** La asociación desaparece en la crisis de 2008-2013 y es más intensa en la recuperación desde 2014; se mantiene en 2020-2023.
-5. **Se confirma con una fuente de población distinta y con la renta de los hogares.** Con la Estadística Continua de Población el coeficiente es mayor (1,5) y no lo reduce controlar por el crecimiento de la renta.
-6. **No se puede afirmar que sea causal.** Al instrumentar con la red histórica de compatriotas, el efecto deja de ser significativo y la estimación es muy sensible a la muestra.
-7. **Siguientes pasos.** Réplica del modelo de efectos fijos en R, dashboard en Power BI e informe final en PDF.
+1. Las provincias y los años con más llegadas de población nacida en el extranjero registran un mayor crecimiento del precio de la vivienda: en torno a 1,1 puntos porcentuales por cada entrada neta equivalente al 1 % de la población, una vez descontados el ciclo nacional, el crecimiento del PIB per cápita y el paro provincial. Con la Estadística Continua de Población la cifra sube a 1,5.
+2. El resultado se mantiene al tener en cuenta las viviendas terminadas y la renta de los hogares, con las dos definiciones de inmigración y al excluir provincias.
+3. La correlación sin efectos fijos (5,49) es mucho mayor porque recoge sobre todo el ciclo económico común a todas las provincias.
+4. La relación cambia con el ciclo: no aparece en la crisis de 2008-2013 y es más fuerte desde 2014, también en 2020-2023.
+5. Los datos no permiten concluir que se trate de un efecto causal. La estimación con el instrumento *shift-share* no es significativa y varía mucho según la muestra.
+6. Quedan pendientes la réplica del modelo en R, el dashboard de Power BI y el informe final.
 
 ## Estructura del repositorio
 

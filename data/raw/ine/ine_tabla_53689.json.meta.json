@@ -1,0 +1,9 @@
+{
+  "fichero": "ine_tabla_53689.json",
+  "descargado_utc": "2026-12-05T02:21:07+00:00",
+  "sha256": "89f430207dfdea99a619362af1b0978e5985ef15ce953cf0eb3a3b75894251c7",
+  "fuente": "INE",
+  "tabla": "53689",
+  "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/53689?tip=AM",
+  "series": 492
+}

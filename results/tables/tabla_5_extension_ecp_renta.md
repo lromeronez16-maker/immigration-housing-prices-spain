@@ -1,0 +1,10 @@
+| modelo                                      | variable          |   coef |     se |      p |   ci_low |   ci_high |   nobs | fuente_poblacion   | muestra   |   coef_g_renta_pc |   p_g_renta_pc |
+|:--------------------------------------------|:------------------|-------:|-------:|-------:|---------:|----------:|-------:|:-------------------|:----------|------------------:|---------------:|
+| Principal con Padrón (años comunes)         | flujo_nacidos_ext | 1.1164 | 0.3487 | 0.0014 |   0.4321 |    1.8007 |    966 | Padrón             | 2003-2021 |          nan      |       nan      |
+| Principal con ECP (años comunes)            | flujo_nacidos_ext | 1.499  | 0.3346 | 0      |   0.8424 |    2.1556 |    966 | ECP                | 2003-2021 |          nan      |       nan      |
+| ECP sin controles (periodo completo)        | flujo_nacidos_ext | 1.5433 | 0.3209 | 0      |   0.9138 |    2.1728 |   1224 | ECP                | 2002-2025 |          nan      |       nan      |
+| ECP con controles (periodo extendido)       | flujo_nacidos_ext | 1.5529 | 0.3046 | 0      |   0.9552 |    2.1505 |   1070 | ECP                | 2003-2023 |          nan      |       nan      |
+| ECP con controles, 2014-2019                | flujo_nacidos_ext | 1.4256 | 0.6787 | 0.0367 |   0.089  |    2.7623 |    311 | ECP                | 2014-2019 |          nan      |       nan      |
+| ECP con controles, 2020 en adelante         | flujo_nacidos_ext | 1.4059 | 0.4167 | 0.0009 |   0.5826 |    2.2292 |    208 | ECP                | 2020-2023 |          nan      |       nan      |
+| ECP sin renta (misma muestra que con renta) | flujo_nacidos_ext | 1.4477 | 0.3681 | 0.0001 |   0.7238 |    2.1717 |    404 | ECP                | 2016-2023 |          nan      |       nan      |
+| ECP + crecimiento de la renta (ADRH)        | flujo_nacidos_ext | 1.521  | 0.3636 | 0      |   0.8059 |    2.2361 |    404 | ECP                | 2016-2023 |            0.1134 |         0.1427 |

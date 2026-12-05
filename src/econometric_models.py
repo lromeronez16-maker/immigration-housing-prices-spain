@@ -38,6 +38,8 @@ log = logging.getLogger(__name__)
 #   para no recortar el modelo principal a 2009-2021.
 CONTROLS_DIFF = ["g_pib_pc", "d_tasa_paro_prov"]
 CONTROLS_SUPPLY = CONTROLS_DIFF + ["viv_term_1000hab_l1"]
+# - La renta de los hogares (ADRH, INE) solo existe desde 2015: también va en un conjunto aparte.
+CONTROLS_INCOME = CONTROLS_DIFF + ["g_renta_pc"]
 CONTROLS_LEVEL = ["ln_pib_pc", "tasa_paro_prov", "ln_densidad"]
 # Variables nacionales (sin variación provincial): solo en MCO agrupado sin efectos temporales
 NATIONAL_CONTROLS = ["tipo_interes_lp"]

@@ -1,0 +1,9 @@
+{
+  "fichero": "ine_tabla_79278.json",
+  "descargado_utc": "2026-12-05T02:19:43+00:00",
+  "sha256": "bab6b0977f9219b64ef1ff3dd965245341c1d8753b9adadd05b0aeceeb8f1cf1",
+  "fuente": "INE",
+  "tabla": "79278",
+  "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/79278?tip=AM",
+  "series": 1431
+}

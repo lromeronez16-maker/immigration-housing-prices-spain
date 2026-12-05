@@ -196,3 +196,40 @@ def test_mivau_terminadas_requires_twelve_months(tmp_path):
     out = dc.build_mivau_terminadas(tmp_path)
     assert list(out["anio"]) == [2010]
     assert out.iloc[0]["provincia_cod"] == "13" and out.iloc[0]["viviendas_terminadas"] == 120
+
+
+def _ine_json(tmp_path, name, series):
+    import json
+    (tmp_path / name).write_text(json.dumps(series), encoding="utf-8")
+
+
+def test_adrh_keeps_provinces_and_dedups(tmp_path):
+    def serie(geo, vals):
+        return {"COD": "X", "Nombre": f"{geo}. Dato base. Renta neta media por persona. ", "MetaData": None,
+                "Data": [{"Anyo": a, "Valor": v} for a, v in vals]}
+    _ine_json(tmp_path, "ine_tabla_53689.json", [
+        serie("Ciudad Real", [(2023, 12529), (2024, 13408)]),
+        serie("Rioja, La", [(2024, 15000)]), serie("Rioja, La", [(2024, 15000)]),  # CCAA y provincia
+        serie("Castilla - La Mancha", [(2024, 13000)]),  # comunidad: se descarta
+        {"COD": "Y", "Nombre": "Ciudad Real. Dato base. Renta neta media por hogar. ", "Data": [{"Anyo": 2024, "Valor": 1}]},
+    ])
+    out = dc.build_adrh(tmp_path)
+    assert len(out) == 3
+    assert out.set_index(["provincia_cod", "anio"]).loc[("13", 2024), "renta_neta_pc"] == 13408
+
+
+def test_ecp_population_schema_and_timing(tmp_path):
+    def serie(nac, nacim, v, periodo="1 de enero de"):
+        return {"COD": "X", "Nombre": f"Total. Ciudad Real. {nac}. {nacim}. Población. Número. ",
+                "Data": [{"Anyo": 2025, "T3_Periodo": periodo, "Valor": v}]}
+    _ine_json(tmp_path, "ine_tabla_79278.json", [
+        serie("Total", "Total", 494848), serie("Total", "Extranjero", 60000), serie("Extranjera", "Total", 40948),
+        serie("Total", "Total", 1, periodo="1 de julio de"),  # no es 1 de enero: se descarta
+        {"COD": "Y", "Nombre": "Hombres. Ciudad Real. Total. Total. Población. Número. ",
+         "Data": [{"Anyo": 2025, "T3_Periodo": "1 de enero de", "Valor": 2}]},
+    ])
+    out = dc.build_ecp_population(tmp_path)
+    assert len(out) == 1
+    r = out.iloc[0]
+    assert r["anio"] == 2024 and r["anio_padron"] == 2025  # stock a 1/1/t+1 -> año t
+    assert (r["poblacion_total"], r["nacidos_extranjero"], r["extranjeros"]) == (494848, 60000, 40948)

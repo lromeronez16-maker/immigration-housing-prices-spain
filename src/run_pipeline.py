@@ -37,6 +37,17 @@ def main() -> None:
     pan = analysis.stage_panel(panel)
     ivr = analysis.stage_iv_robustness(panel, nat, base_year=args.base_year)
     print(analysis.write_report(panel, desc, ols, pan, ivr))
+    if not args.demo:
+        try:
+            panel_ecp = data_cleaning.build_panel(pop_source="ecp")
+        except FileNotFoundError as exc:
+            logging.warning("Sin panel ECP (%s): se omite la extensión", exc)
+            panel_ecp = None
+        if panel_ecp is not None:
+            ext = analysis.stage_extension(panel, panel_ecp)
+            print("\n## Extensión con la ECP y renta de los hogares\n")
+            print(ext["table"][["modelo", "muestra", "coef", "ci_low", "ci_high", "p", "nobs"]]
+                  .round(3).to_markdown(index=False))
 
 
 if __name__ == "__main__":

@@ -259,6 +259,74 @@ def build_mivau_terminadas(raw_dir: Path = config.RAW_MITMA, code: str = "VDP005
 
 
 # --------------------------------------------------------------------------------------
+# Renta de los hogares (INE, Atlas de Distribución de Renta de los Hogares)
+# --------------------------------------------------------------------------------------
+ADRH_TABLE = "53689"
+
+
+def build_adrh(raw_dir: Path = config.RAW_INE, table_id: str = ADRH_TABLE) -> pd.DataFrame | None:
+    """Renta neta media por persona (€) por provincia y año, 2015 en adelante.
+
+    Procede de datos tributarios (AEAT y Haciendas Forales) imputados al lugar de residencia.
+    La tabla mezcla provincias, comunidades e islas: solo se conservan las provincias. En las
+    comunidades uniprovinciales el nombre aparece dos veces con el mismo valor y se deduplica.
+    Limitación: en Bizkaia y Gipuzkoa los componentes de la renta no se recogen de forma exhaustiva.
+    """
+    from .data_collection import ine_json_to_long
+
+    path = Path(raw_dir) / f"ine_tabla_{table_id}.json"
+    if not path.exists():
+        log.info("No está la tabla ADRH %s; se omite la renta", table_id)
+        return None
+    d = ine_json_to_long(path)
+    d = d[d["nombre"].str.contains("Renta neta media por persona", regex=False)].copy()
+    d["provincia_cod"] = d["nombre"].str.split(". ", regex=False).str[0].map(_ine_province_code)
+    d = d.dropna(subset=["provincia_cod", "valor"])
+    d["anio"] = d["anio"].astype(int)
+    out = (d.drop_duplicates(["provincia_cod", "anio"])[["provincia_cod", "anio", "valor"]]
+             .rename(columns={"valor": "renta_neta_pc"}))
+    return out.sort_values(["provincia_cod", "anio"]).reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------------------
+# Población por país de nacimiento y nacionalidad (INE, Estadística Continua de Población)
+# --------------------------------------------------------------------------------------
+ECP_TABLE = "79278"
+
+
+def build_ecp_population(raw_dir: Path = config.RAW_INE, table_id: str = ECP_TABLE) -> pd.DataFrame | None:
+    """Población a 1 de enero por provincia, país de nacimiento y nacionalidad (ECP, desde 2002).
+
+    Es una serie homogénea (Cifras de Población armonizadas con la ECP), a diferencia del Padrón,
+    que termina el 1/1/2022. Mismo esquema que poblacion_inmigrante.csv: el stock a 1 de enero
+    del año t+1 se asigna al año t (stock de final de año).
+    """
+    from .data_collection import ine_json_to_long
+
+    path = Path(raw_dir) / f"ine_tabla_{table_id}.json"
+    if not path.exists():
+        log.info("No está la tabla ECP %s", table_id)
+        return None
+    d = ine_json_to_long(path)
+    d = d[d["periodo"].astype(str).str.startswith("1 de enero")].copy()
+    parts = d["nombre"].str.split(". ", regex=False)
+    # Nombre: "<sexo>. <provincia>. <nacionalidad>. <país de nacimiento>. Población. Número."
+    d = d[parts.str[0].eq("Total")].copy()
+    parts = d["nombre"].str.split(". ", regex=False)
+    d["provincia_cod"] = parts.str[1].map(_ine_province_code)
+    d["nac"], d["nacim"] = parts.str[2], parts.str[3]
+    d = d.dropna(subset=["provincia_cod", "valor"])
+    pick = {("Total", "Total"): "poblacion_total", ("Total", "Extranjero"): "nacidos_extranjero",
+            ("Extranjera", "Total"): "extranjeros"}
+    d["var"] = [pick.get((a, b)) for a, b in zip(d["nac"], d["nacim"])]
+    d = d.dropna(subset=["var"])
+    w = d.pivot_table(index=["provincia_cod", "anio"], columns="var", values="valor", aggfunc="first").reset_index()
+    w["anio_padron"] = w["anio"].astype(int)
+    w["anio"] = w["anio_padron"] - 1
+    return w[["provincia_cod", "anio", "anio_padron", "nacidos_extranjero", "extranjeros", "poblacion_total"]]
+
+
+# --------------------------------------------------------------------------------------
 # Variables derivadas
 # --------------------------------------------------------------------------------------
 def _lag(df: pd.DataFrame, col: str, k: int = 1) -> pd.Series:
@@ -315,6 +383,9 @@ def add_derived_variables(df: pd.DataFrame) -> pd.DataFrame:
         df["d_tasa_paro"] = df["tasa_paro_ccaa"] - _lag(df, "tasa_paro_ccaa")
     if "tasa_paro_prov" in df.columns:
         df["d_tasa_paro_prov"] = df["tasa_paro_prov"] - _lag(df, "tasa_paro_prov")
+    if "renta_neta_pc" in df.columns:
+        df["ln_renta_pc"] = np.log(df["renta_neta_pc"])
+        df["g_renta_pc"] = 100 * (df["ln_renta_pc"] - _lag(df, "ln_renta_pc"))
     if "pct_joven_25_34" in df.columns:
         df["d_pct_joven"] = df["pct_joven_25_34"] - _lag(df, "pct_joven_25_34")
     if {"viviendas_terminadas", "poblacion"}.issubset(df.columns):
@@ -370,10 +441,23 @@ def validate_panel(df: pd.DataFrame) -> dict:
 # Construcción del panel
 # --------------------------------------------------------------------------------------
 def build_panel(manual_dir: Path = config.RAW_MANUAL, raw_eurostat: Path = config.RAW_EUROSTAT,
-                save: bool = True) -> pd.DataFrame:
-    """Construye el panel provincia-año a partir de los datos reales descargados."""
-    inm = load_manual("poblacion_inmigrante.csv", manual_dir)
+                save: bool = True, pop_source: str = "padron") -> pd.DataFrame:
+    """Construye el panel provincia-año a partir de los datos reales descargados.
+
+    pop_source="padron": Padrón continuo (1/1/1998-1/1/2022), panel principal.
+    pop_source="ecp": Estadística Continua de Población (1/1/2002 en adelante), panel extendido.
+    """
+    if pop_source == "ecp":
+        inm = build_ecp_population()
+    else:
+        inm = load_manual("poblacion_inmigrante.csv", manual_dir)
+    original_vdp = Path(manual_dir) / "originales" / "mivau_VDP006_01.csv"
     precios = load_manual("precio_vivienda.csv", manual_dir)
+    if pop_source == "ecp" and original_vdp.exists():
+        # precio_vivienda.csv está recortado a los años del Padrón (hasta 2021): para el panel
+        # extendido se lee la serie completa del fichero original del MIVAU
+        from .official_sources import load_mivau_vdp006
+        precios = load_mivau_vdp006(original_vdp)
     if inm is None or precios is None:
         raise FileNotFoundError(
             "Faltan ficheros obligatorios en data/raw/manual/ "
@@ -396,15 +480,16 @@ def build_panel(manual_dir: Path = config.RAW_MANUAL, raw_eurostat: Path = confi
     controls = build_eurostat_controls(raw_eurostat)
     if len(controls):
         panel = panel.merge(controls, on=["provincia_cod", "anio"], how="left")
-    epa = build_epa_provincial()
-    if epa is not None:
-        panel = panel.merge(epa, on=["provincia_cod", "anio"], how="left")
+    for extra in (build_epa_provincial(), build_adrh()):
+        if extra is not None:
+            panel = panel.merge(extra, on=["provincia_cod", "anio"], how="left")
     panel = add_derived_variables(panel)
     report = validate_panel(panel)
     log.info("Panel construido: %s", {k: v for k, v in report.items() if k != "missing_pct"})
     if save:
         config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-        panel.to_csv(config.PROCESSED_DIR / "panel_provincial.csv", index=False)
+        name = "panel_provincial.csv" if pop_source == "padron" else f"panel_provincial_{pop_source}.csv"
+        panel.to_csv(config.PROCESSED_DIR / name, index=False)
     return panel
 
 

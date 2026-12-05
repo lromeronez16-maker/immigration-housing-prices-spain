@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-> **Estado del proyecto:** estimado con datos oficiales del INE (Padrón, tablas 03005 y 03006; EPA, tabla 65349), del MIVAU (valor tasado, VDP006_01; viviendas terminadas, VDP005_01) y de Eurostat (PIB provincial) para **52 provincias, 1997-2021**. Modelo principal con controles económicos: 2003-2021.
+> **Estado del proyecto:** estimado con datos oficiales del INE (Padrón, tablas 03005 y 03006; EPA, tabla 65349; Estadística Continua de Población, tabla 79278; Atlas de Distribución de Renta de los Hogares, tabla 53689), del MIVAU (valor tasado, VDP006_01; viviendas terminadas, VDP005_01) y de Eurostat (PIB provincial) para **52 provincias**. Modelo principal: Padrón, 2003-2021, con controles económicos. Extensión con la ECP: 2003-2023.
 
 ---
 
@@ -47,6 +47,8 @@ Detalle teórico, mecanismos y efectos contrapuestos: [`docs/methodology.md`](do
 | Precio de la vivienda | Valor tasado vivienda libre (€/m²) | MIVAU | Provincia, trimestral |
 | Población nacida en el extranjero | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
 | Población extranjera (por nacionalidad) | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
+| Población por país de nacimiento y nacionalidad (extensión) | Stock a 1 de enero, serie homogénea 2002-2026 | INE, Estadística Continua de Población (tabla 79278) | Provincia |
+| Renta de los hogares | Renta neta media por persona (€), desde 2015 | INE, Atlas de Distribución de Renta de los Hogares (tabla 53689) | Provincia |
 | PIB, población, superficie | PIB per cápita (en crecimiento), densidad (hab./km², solo en el modelo en niveles) | Eurostat | NUTS-3 → provincia |
 | Estructura por edades | % población 25-34 años (descriptivo; no es control porque solo existe desde 2014) | Eurostat | NUTS-3 → provincia |
 | Tasa de paro | % población activa de 16 y más años (media de los 4 trimestres) | INE, EPA (tabla 65349) | Provincia |
@@ -104,6 +106,24 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 7. **Corto frente a medio plazo.** El efecto acumulado a dos años (1,16) es similar al contemporáneo (0,98 en el modelo con retardos): no hay evidencia de que el efecto se amplifique. El segundo retardo es negativo y no significativo (−0,31).
 8. **Diagnósticos.** El test de Wooldridge detecta autocorrelación (p < 0,001), lo que justifica los errores agrupados por provincia. No hay multicolinealidad relevante (VIF máximo: 1,30).
 
+### Extensión hasta 2023 y renta de los hogares
+
+El Padrón continuo termina el 1/1/2022. Para ampliar el periodo se usa la **Estadística Continua de Población** (ECP), que da una serie homogénea por provincia, nacionalidad y país de nacimiento desde 2002, y se añade la **renta neta por persona** del Atlas de Distribución de Renta de los Hogares (desde 2015). Resultados en `results/tables/tabla_5_extension_ecp_renta.*` y en el notebook 06.
+
+| Especificación (EF provincia + año) | Fuente de población | Muestra | β | IC 95 % | p |
+|---|---|---|---|---|---|
+| Principal con controles | Padrón | 2003-2021 | 1,12 | 0,43 a 1,80 | 0,001 |
+| Principal con controles, **mismos años** | ECP | 2003-2021 | 1,50 | 0,84 a 2,16 | <0,001 |
+| **Con controles, periodo extendido** | ECP | 2003-2023 | **1,55** | 0,96 a 2,15 | <0,001 |
+| Con controles, 2020 en adelante | ECP | 2020-2023 | 1,41 | 0,58 a 2,23 | 0,001 |
+| Sin renta (misma muestra que con renta) | ECP | 2016-2023 | 1,45 | 0,72 a 2,17 | <0,001 |
+| + crecimiento de la renta neta por persona | ECP | 2016-2023 | 1,52 | 0,81 a 2,24 | <0,001 |
+
+1. **La fuente de población importa.** Con los mismos años y la misma especificación, β es 1,12 con el Padrón y 1,50 con la ECP. El Padrón cuenta más nacidos en el extranjero que la ECP (un 8 % más en 2001, un 0,6 % en 2021), porque muchas bajas no se comunican y se corrigen después de golpe. Ese ruido en los flujos tiende a sesgar el coeficiente hacia cero (error de medida clásico); es una explicación plausible de la diferencia, no una conclusión demostrada.
+2. **La asociación se mantiene en los años recientes.** Con la ECP hasta 2023, β = 1,55, y desde 2020, con la mayor llegada de inmigrantes de la serie, 1,41 (p = 0,001).
+3. **La renta tampoco la explica.** Añadir el crecimiento de la renta neta por persona no reduce β (1,45 → 1,52, misma muestra); su propio coeficiente es +0,11 y no significativo (p = 0,14).
+4. **Limitaciones.** El PIB provincial de Eurostat solo llega a 2023, por lo que los modelos con controles terminan ese año. El instrumento *shift-share* no puede extenderse con la ECP, que no publica nacionalidades individuales por provincia. En la renta faltan años de Araba/Álava (hasta 2019), Navarra (hasta 2020) y Gipuzkoa (2015), por los datos forales.
+
 ![Coeficientes por especificación](results/figures/09_coeficientes_especificaciones.png)
 
 | Salida | Contenido |
@@ -119,16 +139,17 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 1. **Existe una asociación positiva y estable.** En las provincias y años en que llega más población nacida en el extranjero, el precio de la vivienda crece más: unos 1,1 puntos porcentuales por cada flujo equivalente al 1 % de la población, con controles económicos.
 2. **No la explican ni el ciclo económico provincial ni la oferta.** Controlar por el crecimiento del PIB per cápita, el paro provincial y las viviendas terminadas no reduce el coeficiente.
 3. **La relación bruta exagera el vínculo.** Sin efectos fijos el coeficiente es 5,49; la mayor parte de la coincidencia entre inmigración y precios se explica por el ciclo nacional común a todas las provincias.
-4. **Depende de la fase del ciclo.** La asociación desaparece en la crisis de 2008-2013 y es más intensa en la recuperación desde 2014.
-5. **No se puede afirmar que sea causal.** Al instrumentar con la red histórica de compatriotas, el efecto deja de ser significativo y la estimación es muy sensible a la muestra.
-6. **Siguientes pasos.** Renta de los hogares (INE, ADRH, 2015-2024), extensión a 2022-2024 con la Estadística Continua de Población y réplica en R.
+4. **Depende de la fase del ciclo.** La asociación desaparece en la crisis de 2008-2013 y es más intensa en la recuperación desde 2014; se mantiene en 2020-2023.
+5. **Se confirma con una fuente de población distinta y con la renta de los hogares.** Con la Estadística Continua de Población el coeficiente es mayor (1,5) y no lo reduce controlar por el crecimiento de la renta.
+6. **No se puede afirmar que sea causal.** Al instrumentar con la red histórica de compatriotas, el efecto deja de ser significativo y la estimación es muy sensible a la muestra.
+7. **Siguientes pasos.** Réplica del modelo de efectos fijos en R, dashboard en Power BI e informe final en PDF.
 
 ## Estructura del repositorio
 
 ```
 ├── data/              raw/ (originales + .meta.json) · processed/ · README.md
 ├── docs/              methodology.md · data_sources.md · literature_review.md
-├── notebooks/         01 exploración → 05 robustez y causalidad
+├── notebooks/         01 exploración → 05 robustez y causalidad → 06 extensión ECP y renta
 ├── results/           tables/ · figures/ · reports/
 ├── scripts/           build_notebooks.py
 ├── src/
@@ -154,7 +175,7 @@ pip install -r requirements.txt
 
 pytest -q                                   # tests
 
-python -m src.data_collection               # 1. descarga los controles (Eurostat, EPA del INE, viviendas terminadas del MIVAU)
+python -m src.data_collection               # 1. descarga controles y extensión (Eurostat; INE: EPA, ECP, ADRH; MIVAU)
 #   2. guarda en data/raw/manual/originales/ las tablas INE 03006 y 03005 (CSV ';')
 #      y el fichero MIVAU VDP006_01, y conviértelas al esquema del proyecto:
 python -m src.official_sources

@@ -43,6 +43,18 @@ Notas:
 - Las viviendas terminadas proceden de los certificados de fin de obra de los colegios de aparejadores. Comprobación: el total nacional de 2018 (58.853) es cercano a la cifra publicada por Fomento en marzo de 2019 (59.377); la diferencia se debe a revisiones posteriores.
 - Como la serie de terminadas empieza en 2008, entra en una especificación aparte (2009-2021) y no en el modelo principal.
 
+## Extensión temporal y renta (descarga automática)
+
+| Fichero | Organismo / tabla | Contenido | Cobertura | Tratamiento |
+|---|---|---|---|---|
+| `data/raw/ine/ine_tabla_79278.json` | INE, Estadística Continua de Población, tabla [79278](https://www.ine.es/jaxiT3/Tabla.htm?t=79278) | Población por provincia, sexo, nacionalidad (española/extranjera) y país de nacimiento (España/extranjero) | 1/1/2002 en adelante (trimestral desde 2021) | Solo datos a 1 de enero y ambos sexos; stock a 1/1/t+1 asignado al año t, igual que el Padrón → panel `panel_provincial_ecp.csv` |
+| `data/raw/ine/ine_tabla_53689.json` | INE, Atlas de Distribución de Renta de los Hogares, tabla [53689](https://www.ine.es/jaxiT3/Tabla.htm?t=53689) | Indicadores de renta media y mediana por provincia, comunidad e isla | 2015-2024 | Renta neta media por persona; solo provincias → `renta_neta_pc` |
+
+Notas:
+- La ECP y el Padrón no son la misma fuente: el Padrón cuenta un 2 % más de población en 2001 y hasta un 8 % más de nacidos en el extranjero; la diferencia casi desaparece en 2020-2021 (`results/tables/comparacion_padron_ecp.csv`). No se empalman: el panel extendido usa la ECP en todo el periodo.
+- Comprobaciones: población total a 1/1/2025 = 49,13 millones; renta neta media por persona 2024 = 15.948 € (total nacional) y 12.244 € (Almería), igual que la nota de prensa del INE del 19/10/2026.
+- En la renta faltan Araba/Álava (2015-2019), Navarra (2015-2020) y Gipuzkoa (2015), por las Haciendas Forales.
+
 ## API del INE (opcional, automática si se conoce el identificador)
 
 `python -m src.data_collection --ine <id>` descarga cualquier tabla de INEbase por su identificador: es el número `t=` en la URL `https://www.ine.es/jaxiT3/Tabla.htm?t=<id>`. Usa el servicio JSON `https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/<id>?tip=AM` y `ine_json_to_long()` lo aplana a formato largo.
@@ -80,7 +92,6 @@ La tabla de la EPA (65349) está fijada en `INE_TABLES_DEFAULT` (`src/data_colle
 | Variable deseada | Situación |
 |---|---|
 | Salario medio provincial | Existe en AEAT (*Mercado de trabajo y pensiones en las fuentes tributarias*); no incorporado en esta versión |
-| Renta de los hogares | INE, *Atlas de distribución de renta de los hogares*, solo desde 2015; no incorporado |
 | Stock de vivienda | Solo en años censales (2001, 2011, 2021); no incorporado |
 | Turismo | INE, Encuesta de Ocupación Hotelera, pernoctaciones por provincia; no incorporado |
 | Flujos brutos de inmigración | INE, Estadística de Migraciones; no incorporado |

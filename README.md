@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Project status:** estimated with official data from INE (Municipal Register, tables 03005 and 03006; Labour Force Survey, table 65349), MIVAU (appraised housing values, VDP006_01; completed dwellings, VDP005_01) and Eurostat (provincial GDP) for **52 provinces, 1997-2021**. Main model with economic controls: 2003-2021.
+> **Project status:** estimated with official data from INE (Municipal Register, tables 03005 and 03006; Labour Force Survey, table 65349; Continuous Population Statistics, table 79278; Household Income Distribution Atlas, table 53689), MIVAU (appraised housing values, VDP006_01; completed dwellings, VDP005_01) and Eurostat (provincial GDP) for **52 provinces**. Main model: Municipal Register, 2003-2021, with economic controls. Extension with the Continuous Population Statistics: 2003-2023.
 
 ---
 
@@ -47,6 +47,8 @@ Theory, transmission mechanisms and offsetting effects: [`docs/methodology.md`](
 | Housing price | Appraised value of free-market housing (€/m²) | MIVAU (Ministry of Housing) | Province, quarterly |
 | Foreign-born population | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
 | Foreign nationals (by nationality) | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
+| Population by country of birth and nationality (extension) | Stock on 1 January, consistent series 2002-2026 | INE, Continuous Population Statistics (ECP, table 79278) | Province |
+| Household income | Mean net income per person (€), from 2015 | INE, Household Income Distribution Atlas (ADRH, table 53689) | Province |
 | GDP, population, area | GDP per capita (as growth), density (inhabitants/km², levels model only) | Eurostat | NUTS-3 → province |
 | Age structure | % population aged 25-34 (descriptive only; not a control because it starts in 2014) | Eurostat | NUTS-3 → province |
 | Unemployment rate | % of labour force aged 16+ (average of the 4 quarters) | INE, Labour Force Survey (EPA, table 65349) | Province |
@@ -112,6 +114,24 @@ which combines each nationality's initial share in the province with its nationa
 7. **Short vs. medium run.** The cumulative two-year effect (1.16) is similar to the contemporaneous one (0.98 in the distributed-lag model): no evidence that the effect builds up. The second lag is negative and not significant (−0.31).
 8. **Diagnostics.** Wooldridge's test detects serial correlation (p < 0.001), which justifies clustering by province. There is no relevant multicollinearity (maximum VIF: 1.30).
 
+### Extension to 2023 and household income
+
+The Municipal Register series ends on 1 January 2022. To extend the period, the project uses the **Continuous Population Statistics** (ECP), a consistent series by province, nationality and country of birth since 2002, and adds **net income per person** from the Household Income Distribution Atlas (from 2015). Results are in `results/tables/tabla_5_extension_ecp_renta.*` and in notebook 06.
+
+| Specification (province + year FE) | Population source | Sample | β | 95% CI | p |
+|---|---|---|---|---|---|
+| Main, with controls | Register | 2003-2021 | 1.12 | 0.43 to 1.80 | 0.001 |
+| Main, with controls, **same years** | ECP | 2003-2021 | 1.50 | 0.84 to 2.16 | <0.001 |
+| **With controls, extended period** | ECP | 2003-2023 | **1.55** | 0.96 to 2.15 | <0.001 |
+| With controls, 2020 onwards | ECP | 2020-2023 | 1.41 | 0.58 to 2.23 | 0.001 |
+| Without income (same sample as with income) | ECP | 2016-2023 | 1.45 | 0.72 to 2.17 | <0.001 |
+| + growth of net income per person | ECP | 2016-2023 | 1.52 | 0.81 to 2.24 | <0.001 |
+
+1. **The population source matters.** Over the same years and with the same specification, β is 1.12 with the Register and 1.50 with the ECP. The Register counts more foreign-born residents than the ECP (8% more in 2001, 0.6% in 2021), because many departures are not reported and are later removed in batches. That noise in the flows tends to bias the coefficient towards zero (classical measurement error); this is a plausible explanation of the gap, not a proven one.
+2. **The association holds in recent years.** With the ECP up to 2023, β = 1.55, and since 2020, the period with the largest immigrant inflows in the series, 1.41 (p = 0.001).
+3. **Income does not explain it either.** Adding the growth of net income per person does not reduce β (1.45 → 1.52, same sample); its own coefficient is +0.11 and not significant (p = 0.14).
+4. **Limitations.** Eurostat's provincial GDP ends in 2023, so models with controls stop that year. The shift-share instrument cannot be extended with the ECP, which does not publish individual nationalities by province. Income data are missing for some years in Araba/Álava (up to 2019), Navarre (up to 2020) and Gipuzkoa (2015), because of the regional (foral) tax systems.
+
 ![Coefficients by specification](results/figures/09_coeficientes_especificaciones.png)
 
 | Output | Contents |
@@ -129,16 +149,17 @@ Tables, figures and the automatic report are in Spanish.
 1. **There is a positive and stable association.** In provinces and years with larger inflows of foreign-born residents, housing prices grow faster: about 1.1 percentage points for each inflow equal to 1% of the population, with economic controls.
 2. **Neither the provincial business cycle nor housing supply explains it.** Controlling for GDP per capita growth, provincial unemployment and completed dwellings does not reduce the coefficient.
 3. **The raw relationship overstates the link.** Without fixed effects the coefficient is 5.49; most of the co-movement between immigration and prices is explained by the national cycle shared by all provinces.
-4. **It depends on the phase of the cycle.** The association disappears in the 2008-2013 crisis and is stronger during the recovery since 2014.
-5. **It cannot be claimed to be causal.** When instrumented with historical networks of compatriots, the effect is no longer significant and the estimate is very sensitive to the sample.
-6. **Next steps.** Household income (INE, ADRH, 2015-2024), extension to 2022-2024 with the Continuous Population Statistics (ECP) and replication in R.
+4. **It depends on the phase of the cycle.** The association disappears in the 2008-2013 crisis and is stronger during the recovery since 2014; it holds in 2020-2023.
+5. **It is confirmed with a different population source and with household income.** With the Continuous Population Statistics the coefficient is larger (1.5), and controlling for income growth does not reduce it.
+6. **It cannot be claimed to be causal.** When instrumented with historical networks of compatriots, the effect is no longer significant and the estimate is very sensitive to the sample.
+7. **Next steps.** Replication of the fixed-effects model in R, a Power BI dashboard and a final PDF report.
 
 ## Repository structure
 
 ```
 ├── data/              raw/ (originals + .meta.json) · processed/ · README.md
 ├── docs/              methodology.md · data_sources.md · literature_review.md
-├── notebooks/         01 exploration → 05 robustness and causality
+├── notebooks/         01 exploration → 05 robustness and causality → 06 ECP extension and income
 ├── results/           tables/ · figures/ · reports/
 ├── scripts/           build_notebooks.py
 ├── src/
@@ -167,7 +188,7 @@ pip install -r requirements.txt
 
 pytest -q                                   # tests
 
-python -m src.data_collection               # downloads the controls (Eurostat, INE EPA, MIVAU completed dwellings)
+python -m src.data_collection               # downloads controls and extension data (Eurostat; INE: EPA, ECP, ADRH; MIVAU)
 python -m src.run_pipeline --skip-download  # panel + models + tables + figures + report
 ```
 

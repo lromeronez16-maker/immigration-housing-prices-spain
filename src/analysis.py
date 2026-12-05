@@ -235,6 +235,67 @@ def stage_iv_robustness(panel: pd.DataFrame, nat: pd.DataFrame | None, demo: boo
 
 
 # --------------------------------------------------------------------------------------
+def stage_extension(panel_pad: pd.DataFrame, panel_ecp: pd.DataFrame, demo: bool | None = None) -> dict:
+    """Panel extendido con la Estadística Continua de Población (ECP) y control de renta (ADRH).
+
+    1. Fuente de población: misma muestra y misma especificación con Padrón y con ECP.
+    2. Extensión temporal: modelo principal con la ECP hasta el último año con controles.
+    3. Renta de los hogares: con y sin crecimiento de la renta, sobre las mismas observaciones.
+    """
+    demo = config.is_demo() if demo is None else demo
+    out = config.out_dirs(demo)
+    rows, ctrl = [], em.CONTROLS_DIFF
+    tag = lambda r, muestra, fuente: {**r.coef(X_FLOW), "modelo": r.name, "fuente_poblacion": fuente,
+                                      "muestra": muestra}
+
+    def span(df, cols):
+        a = df.dropna(subset=[c for c in cols if c in df])["anio"]
+        return f"{int(a.min())}-{int(a.max())}" if len(a) else ""
+
+    # 1. Comparación de fuentes sobre los mismos años
+    cols = [Y_DIFF, X_FLOW] + em.available(panel_pad, ctrl)
+    years = set(panel_pad.dropna(subset=cols)["anio"]) & set(panel_ecp.dropna(subset=cols)["anio"])
+    for df, src in ((panel_pad, "Padrón"), (panel_ecp, "ECP")):
+        sub = df[df["anio"].isin(years)]
+        r = em.fit_panel_fe(sub, Y_DIFF, [X_FLOW], ctrl, name=f"Principal con {src} (años comunes)")
+        rows.append(tag(r, span(sub, cols), src))
+
+    # 2. Extensión temporal con la ECP
+    r = em.fit_panel_fe(panel_ecp, Y_DIFF, [X_FLOW], [], name="ECP sin controles (periodo completo)")
+    rows.append(tag(r, span(panel_ecp, [Y_DIFF, X_FLOW]), "ECP"))
+    r = em.fit_panel_fe(panel_ecp, Y_DIFF, [X_FLOW], ctrl, name="ECP con controles (periodo extendido)")
+    rows.append(tag(r, span(panel_ecp, cols), "ECP"))
+    for label, (a, b) in {"2014-2019": (2014, 2019), "2020 en adelante": (2020, 2100)}.items():
+        sub = panel_ecp[panel_ecp["anio"].between(a, b)]
+        r = em.fit_panel_fe(sub, Y_DIFF, [X_FLOW], ctrl, name=f"ECP con controles, {label}")
+        rows.append(tag(r, span(sub, cols), "ECP"))
+
+    # 3. Renta de los hogares (misma muestra con y sin el control)
+    inc = em.available(panel_ecp, em.CONTROLS_INCOME)
+    if "g_renta_pc" in inc:
+        same = panel_ecp.dropna(subset=[Y_DIFF, X_FLOW] + inc)
+        r = em.fit_panel_fe(same, Y_DIFF, [X_FLOW], ctrl, name="ECP sin renta (misma muestra que con renta)")
+        rows.append(tag(r, span(same, [Y_DIFF]), "ECP"))
+        r_inc = em.fit_panel_fe(same, Y_DIFF, [X_FLOW], inc, name="ECP + crecimiento de la renta (ADRH)")
+        rows.append({**tag(r_inc, span(same, [Y_DIFF]), "ECP"),
+                     "coef_g_renta_pc": r_inc.coef("g_renta_pc")["coef"],
+                     "p_g_renta_pc": r_inc.coef("g_renta_pc")["p"]})
+
+    tbl = pd.DataFrame(rows)
+    tbl.to_csv(out["tables"] / "tabla_5_extension_ecp_renta.csv", index=False)
+    (out["tables"] / "tabla_5_extension_ecp_renta.md").write_text(tbl.round(4).to_markdown(index=False),
+                                                                    encoding="utf-8")
+
+    # Diferencia de nivel Padrón frente a ECP (en %), media de provincias por año
+    m = panel_pad.merge(panel_ecp, on=["provincia_cod", "anio"], suffixes=("_pad", "_ecp"))
+    comp = pd.DataFrame({v: 100 * (m[f"{v}_pad"] / m[f"{v}_ecp"] - 1)
+                         for v in ["poblacion_total", "nacidos_extranjero", "extranjeros"]})
+    comp["anio"] = m["anio"]
+    comp = comp.groupby("anio").mean().round(2).reset_index()
+    comp.to_csv(out["tables"] / "comparacion_padron_ecp.csv", index=False)
+    return {"table": tbl, "padron_vs_ecp": comp}
+
+
 def _fmt_ci(c: dict) -> str:
     return f"{c['coef']:.3f} (IC 95 %: {c['ci_low']:.3f} a {c['ci_high']:.3f}; p = {c['p']:.3f})"
 

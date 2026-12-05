@@ -94,6 +94,24 @@ NOTEBOOKS = {
                  "desc = a.stage_descriptive(panel)\nfrom IPython.display import Markdown\n"
                  "Markdown(a.write_report(panel, desc, ols, pan, ivr))"),
     ],
+    "06_extension_ecp_y_renta.ipynb": [
+        ("md", "# 06 · Extensión hasta 2023 (ECP) y renta de los hogares (ADRH)\n\n"
+               "El Padrón continuo termina el 1/1/2022. La Estadística Continua de Población (ECP, tabla 79278 "
+               "del INE) ofrece una serie homogénea por provincia, nacionalidad y país de nacimiento desde 2002. "
+               "Aquí se compara el modelo principal con ambas fuentes sobre los mismos años, se extiende el "
+               "periodo y se añade la renta neta por persona del Atlas de Distribución de Renta (desde 2015)."),
+        ("code", SETUP),
+        ("code", "from src import data_cleaning as dc, analysis\n"
+                 "panel = dc.load_panel()\npanel_ecp = dc.build_panel(pop_source='ecp', save=False)\n"
+                 "panel.shape, panel_ecp.shape"),
+        ("md", "## Padrón frente a ECP: diferencia de nivel (%)\n\n"
+               "Diferencia media entre provincias, por año. Valores positivos: el Padrón cuenta más personas "
+               "que la ECP. La diferencia es mayor entre los nacidos en el extranjero."),
+        ("code", "ext = analysis.stage_extension(panel, panel_ecp)\next['padron_vs_ecp']"),
+        ("md", "## Estimaciones\n\nβ: puntos porcentuales de crecimiento anual del precio por un flujo neto de "
+               "nacidos en el extranjero igual al 1 % de la población. Errores agrupados por provincia."),
+        ("code", "ext['table'][['modelo','fuente_poblacion','muestra','coef','ci_low','ci_high','p','nobs']].round(3)"),
+    ],
 }
 
 

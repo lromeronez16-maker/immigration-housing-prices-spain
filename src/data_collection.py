@@ -252,6 +252,8 @@ def fetch_mivau(code: str, out_dir: Path = config.RAW_MITMA, timeout: int = 180)
 # Tablas del INE que el pipeline usa directamente (verificadas en diciembre de 2026)
 INE_TABLES_DEFAULT = {
     "65349": "EPA. Tasas de actividad, paro y empleo por provincia y sexo (trimestral, desde 2002T1)",
+    "53689": "ADRH. Indicadores de renta media y mediana por provincia (anual, desde 2015)",
+    "79278": "ECP. Población residente por fecha, sexo, nacionalidad y país de nacimiento, por provincia",
 }
 
 

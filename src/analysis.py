@@ -118,6 +118,9 @@ def stage_panel(panel: pd.DataFrame, demo: bool | None = None) -> dict:
                         name="Δ proporción nacidos ext. (p.p.)"),
         em.fit_panel_fe(panel, Y_LEVEL, [X_SHARE], em.CONTROLS_LEVEL, name="Niveles EF provincia + año"),
     ]
+    if "viv_term_1000hab_l1" in em.available(panel, em.CONTROLS_SUPPLY):
+        models.append(em.fit_panel_fe(panel, Y_DIFF, [X_FLOW], em.CONTROLS_SUPPLY,
+                                      name="+ oferta: viv. terminadas t-1 (2009+)"))
     dl, cum = em.distributed_lag(panel, Y_DIFF, X_FLOW, lags=2, controls=em.CONTROLS_DIFF)
     models.append(dl)
     table = em.regression_table(models)
@@ -166,6 +169,23 @@ def stage_iv_robustness(panel: pd.DataFrame, nat: pd.DataFrame | None, demo: boo
     rob.append({**r.coef(X_FLOW_ALT), "modelo": r.name})
     if em.available(panel, em.CONTROLS_DIFF):
         r = em.fit_panel_fe(panel, Y_DIFF, [X_FLOW], [], name="Sin controles")
+        rob.append(r.coef(X_FLOW))
+        # Misma muestra que el modelo principal: así la diferencia con "Principal" se debe solo a los
+        # controles y no a que los controles empiecen más tarde (EPA provincial desde 2002)
+        ctrl = em.available(panel, em.CONTROLS_DIFF)
+        same = panel.dropna(subset=ctrl)
+        r = em.fit_panel_fe(same, Y_DIFF, [X_FLOW], [], name="Sin controles (misma muestra que el principal)")
+        rob.append(r.coef(X_FLOW))
+    supply = em.available(panel, em.CONTROLS_SUPPLY)
+    if "viv_term_1000hab_l1" in supply:
+        # Control de oferta: la serie empieza en 2008, así que se compara con el modelo sin oferta
+        # estimado sobre exactamente las mismas observaciones
+        s_same = panel.dropna(subset=supply)
+        r = em.fit_panel_fe(s_same, Y_DIFF, [X_FLOW], em.CONTROLS_DIFF,
+                            name="Sin control de oferta (misma muestra, 2009+)")
+        rob.append(r.coef(X_FLOW))
+        r = em.fit_panel_fe(panel, Y_DIFF, [X_FLOW], em.CONTROLS_SUPPLY,
+                            name="+ viviendas terminadas t-1 (2009+)")
         rob.append(r.coef(X_FLOW))
     if "d_pct_nacidos_ext" in panel:
         r = em.fit_panel_fe(panel, Y_DIFF, ["d_pct_nacidos_ext"], em.CONTROLS_DIFF,

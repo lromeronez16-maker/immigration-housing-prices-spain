@@ -204,7 +204,9 @@ def ine_json_to_long(path: Path) -> pd.DataFrame:
                     "nombre": serie.get("Nombre"),
                     "metadatos": meta,
                     "anio": obs.get("Anyo"),
-                    "periodo": obs.get("FK_Periodo"),
+                    # tip=AM devuelve el periodo como texto en T3_Periodo (p. ej. "T1");
+                    # sin tip, como identificador numérico en FK_Periodo
+                    "periodo": obs.get("T3_Periodo", obs.get("FK_Periodo")),
                     "valor": obs.get("Valor"),
                     "secreto": obs.get("Secreto"),
                 }
@@ -223,18 +225,54 @@ def check_manual_files(manual_dir: Path = config.RAW_MANUAL) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# --------------------------------------------------------------------------------------
+# MIVAU (datos abiertos del Ministerio de Vivienda y Agenda Urbana)
+# --------------------------------------------------------------------------------------
+MIVAU_CSV = "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/{code}.csv"
+MIVAU_DATASETS = {
+    "VDP005_01": "Viviendas iniciadas y terminadas por régimen (libre), provincia y mes, desde 2008",
+}
+
+
+def fetch_mivau(code: str, out_dir: Path = config.RAW_MITMA, timeout: int = 180) -> Path:
+    """Descarga sin modificar un CSV de datos abiertos del MIVAU por su código (p. ej. VDP005_01)."""
+    import requests
+
+    url = MIVAU_CSV.format(code=code)
+    log.info("Descargando MIVAU %s", code)
+    r = requests.get(url, timeout=timeout)
+    r.raise_for_status()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"mivau_{code}.csv"
+    path.write_bytes(r.content)
+    write_metadata(path, fuente="MIVAU", tabla=code, url=url, descripcion=MIVAU_DATASETS.get(code, ""))
+    return path
+
+
+# Tablas del INE que el pipeline usa directamente (verificadas en diciembre de 2026)
+INE_TABLES_DEFAULT = {
+    "65349": "EPA. Tasas de actividad, paro y empleo por provincia y sexo (trimestral, desde 2002T1)",
+}
+
+
 def collect_all(ine_tables: list[str] | None = None) -> None:
     """Descarga todas las fuentes automáticas e informa de las manuales pendientes."""
+    ine_tables = list(dict.fromkeys(list(INE_TABLES_DEFAULT) + list(ine_tables or [])))
     for name in EUROSTAT_DATASETS:
         try:
             fetch_eurostat(name)
         except Exception as exc:  # se continúa con el resto y se informa
             log.error("Fallo al descargar %s: %s", name, exc)
-    for t in ine_tables or []:
+    for t in ine_tables:
         try:
             fetch_ine_table(t)
         except Exception as exc:
             log.error("Fallo al descargar tabla INE %s: %s", t, exc)
+    for code in MIVAU_DATASETS:
+        try:
+            fetch_mivau(code)
+        except Exception as exc:
+            log.error("Fallo al descargar MIVAU %s: %s", code, exc)
     status = check_manual_files()
     print("\nEstado de los ficheros manuales (data/raw/manual/):")
     print(status.to_string(index=False))

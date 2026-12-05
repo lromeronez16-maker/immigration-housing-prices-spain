@@ -8,7 +8,7 @@ import pandas as pd
 
 KEY_VARS = [
     "precio_m2", "dln_precio", "pct_nacidos_ext", "pct_extranjeros", "flujo_nacidos_ext",
-    "flujo_extranjeros", "ln_pib_pc", "g_pib_pc", "tasa_paro_ccaa", "ln_densidad",
+    "flujo_extranjeros", "ln_pib_pc", "g_pib_pc", "tasa_paro_prov", "tasa_paro_ccaa", "ln_densidad",
     "pct_joven_25_34", "viv_term_1000hab", "tipo_interes_lp",
 ]
 
@@ -21,6 +21,7 @@ LABELS = {
     "flujo_extranjeros": "Flujo extranjeros (% pob. t-1)",
     "ln_pib_pc": "ln PIB per cápita",
     "g_pib_pc": "Crec. PIB pc (%)",
+    "tasa_paro_prov": "Tasa de paro provincial, EPA (%)",
     "tasa_paro_ccaa": "Tasa de paro CCAA (%)",
     "ln_densidad": "ln densidad (hab/km²)",
     "pct_joven_25_34": "% población 25-34",

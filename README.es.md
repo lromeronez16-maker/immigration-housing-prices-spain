@@ -3,11 +3,11 @@
 
 🌐 [English](README.md) · **Español**
 
-![tests](https://github.com/lromeronez16-maker/inmigracion-precio-vivienda-espana/actions/workflows/tests.yml/badge.svg)
+![tests](https://github.com/lromeronez16-maker/immigration-housing-prices-spain/actions/workflows/tests.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-> **Estado del proyecto:** estimado con datos oficiales del INE (Padrón, tablas 03005 y 03006) y del MIVAU (valor tasado, VDP006_01) para **52 provincias, 1997-2021**. 
+> **Estado del proyecto:** estimado con datos oficiales del INE (Padrón, tablas 03005 y 03006; EPA, tabla 65349), del MIVAU (valor tasado, VDP006_01; viviendas terminadas, VDP005_01) y de Eurostat (PIB provincial) para **52 provincias, 1997-2021**. Modelo principal con controles económicos: 2003-2021.
 
 ---
 
@@ -48,9 +48,9 @@ Detalle teórico, mecanismos y efectos contrapuestos: [`docs/methodology.md`](do
 | Población nacida en el extranjero | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
 | Población extranjera (por nacionalidad) | Stock a 1 de enero | INE, Padrón Continuo | Provincia |
 | PIB, población, estructura por edades, superficie | PIB per cápita, % población 25-34 años, densidad (hab./km²) | Eurostat | NUTS-3 → provincia |
-| Tasa de paro | % población activa 15-74 años | Eurostat (EPA) | CCAA |
+| Tasa de paro | % población activa de 16 y más años (media de los 4 trimestres) | INE, EPA (tabla 65349) | Provincia |
 | Tipo de interés a 10 años | Rendimiento de la deuda pública a 10 años (%) | Eurostat | España |
-| Viviendas terminadas | Viviendas libres terminadas por 1.000 hab. | MIVAU | Provincia |
+| Viviendas terminadas | Viviendas libres terminadas por 1.000 hab. (desde 2008) | MIVAU (VDP005_01) | Provincia |
 
 Se distingue explícitamente entre **población nacida en el extranjero**, **población extranjera** (nacionalidad) y **flujos netos**: ver [`docs/methodology.md` §4](docs/methodology.md#4-definiciones-no-son-categorías-equivalentes). Las fuentes, las rutas de descarga y los datos no disponibles están en [`docs/data_sources.md`](docs/data_sources.md).
 
@@ -72,31 +72,36 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 
 ## Resultados
 
-> Todas las cifras proceden de `results/` y se generan automáticamente con `python -m src.run_pipeline`. Muestra: 52 provincias, 1997-2021 (1.216 observaciones provincia-año en el modelo principal). Errores agrupados por provincia. **Sin controles económicos.**
+> Todas las cifras proceden de `results/` y se generan automáticamente con `python -m src.run_pipeline`. Muestra completa: 52 provincias, 1997-2021. **Modelo principal con controles económicos**: crecimiento del PIB per cápita (Eurostat) y variación de la tasa de paro provincial (EPA), 2003-2021, 966 observaciones provincia-año. Errores agrupados por provincia.
 
 ![Evolución nacional](results/figures/01_evolucion_nacional.png)
 
 ### Resultados principales
 
-| Especificación | β | IC 95 % | p |
-|---|---|---|---|
-| MCO agrupado (sin efectos fijos) | 5,49 | — | <0,001 |
-| **EF provincia + año (principal)** | **1,20** | 0,69 a 1,71 | <0,001 |
-| Variación de la proporción de nacidos en el extranjero (p.p.) | 1,55 | 0,95 a 2,14 | <0,001 |
-| Efecto acumulado, retardos 0-2 | 1,14 | 0,43 a 1,86 | 0,002 |
-| Niveles: ln precio sobre % nacidos en el extranjero | 0,0088 | −0,0001 a 0,018 | 0,051 |
-| **2SLS shift-share** (1.ª etapa: 47,8) | **0,47** | −0,51 a 1,45 | 0,345 |
+| Especificación | Muestra | β | IC 95 % | p |
+|---|---|---|---|---|
+| MCO agrupado (sin efectos fijos ni controles) | 1998-2021 | 5,49 | — | <0,001 |
+| EF provincia + año, sin controles | 1998-2021 | 1,20 | 0,69 a 1,71 | <0,001 |
+| EF provincia + año, sin controles, **misma muestra que el principal** | 2003-2021 | 1,02 | 0,32 a 1,72 | 0,004 |
+| **EF provincia + año + controles económicos (principal)** | 2003-2021 | **1,12** | 0,43 a 1,80 | 0,001 |
+| Principal + viviendas terminadas (t−1) | 2009-2021 | 1,61 | 0,55 a 2,66 | 0,003 |
+| Variación de la proporción de nacidos en el extranjero (p.p.) | 2003-2021 | 1,46 | 0,61 a 2,30 | <0,001 |
+| Efecto acumulado, retardos 0-2 | 2003-2021 | 1,16 | 0,36 a 1,97 | 0,005 |
+| Niveles: ln precio sobre % nacidos en el extranjero | 2002-2021 | 0,004 | −0,011 a 0,020 | 0,58 |
+| **2SLS shift-share** (1.ª etapa: 35,8) | 2003-2021 | **−0,18** | −1,43 a 1,07 | 0,77 |
 
 β = puntos porcentuales de crecimiento anual del precio asociados a un aumento neto de residentes nacidos en el extranjero igual al 1 % de la población provincial.
 
 ### Interpretación
 
-1. **La correlación bruta es engañosa.** Sin efectos fijos, β ≈ 5,5. Al controlar por provincia y año cae a 1,2. Buena parte de la asociación refleja que la inmigración y los precios se movieron juntos por el ciclo nacional (*boom* de 1998-2007, crisis, recuperación), no por diferencias entre provincias.
-2. **Asociación condicional positiva y robusta.** Con efectos fijos, un flujo neto igual al 1 % de la población se asocia con ~1,2 p.p. más de crecimiento del precio en ese año. El resultado se mantiene con la definición por nacionalidad (1,10), con la variación de la proporción (1,55), con el precio del 4.º trimestre (1,20), sin provincias atípicas (1,19), sin *outliers* (1,35) y excluyendo provincias de una en una (1,13-1,36). La magnitud es comparable a la de Saiz (2007) para EE. UU. (en torno a 1).
-3. **Heterogeneidad temporal.** β = 0,60 (p = 0,06) en la expansión hasta 2007, −0,33 (p = 0,57) en la crisis de 2008-2013 y 1,52 (p = 0,001) en la recuperación desde 2014.
-4. **Causalidad: no demostrada.** El instrumento *shift-share* es relevante (1.ª etapa: 47,8), pero el 2SLS da 0,47 con un intervalo que incluye el cero (p = 0,35). La forma reducida tampoco es significativa. El estimador IV es menor que el de efectos fijos, lo que es coherente con que parte de la asociación refleje que los inmigrantes se dirigen a provincias con demanda creciente. Aun así, la imprecisión impide afirmarlo con seguridad. **Con estos datos no puede afirmarse que la inmigración cause un aumento de los precios de la vivienda a escala provincial.** Tampoco puede descartarse un efecto moderado.
-5. **Corto frente a medio plazo.** El efecto acumulado a dos años (1,14) es prácticamente igual al contemporáneo (1,12): no hay evidencia de que el efecto se amplifique con el tiempo. El segundo retardo es negativo (−0,42, p < 0,10).
-6. **Diagnósticos.** El test de Wooldridge detecta autocorrelación (p < 0,001), lo que justifica los errores agrupados por provincia. No hay multicolinealidad relevante (VIF ≈ 1).
+1. **La correlación bruta es engañosa.** Sin efectos fijos, β ≈ 5,5 (4,6 con controles). Con efectos fijos de provincia y año cae a 1,0-1,2. Buena parte de la asociación refleja que la inmigración y los precios se movieron juntos por el ciclo nacional, no diferencias entre provincias.
+2. **Los controles económicos no explican la asociación.** En la misma muestra (2003-2021), β pasa de 1,02 sin controles a 1,12 con controles. Los controles tienen el signo esperado (crecimiento del PIB per cápita: +0,13; variación del paro: −0,11) y son conjuntamente significativos (Wald, p = 0,005). La diferencia con el 1,20 de la muestra completa se debe al cambio de muestra (la EPA provincial empieza en 2002), no a los controles.
+3. **La oferta tampoco la explica.** Las viviendas libres terminadas (MIVAU, desde 2008) no alteran β: 1,61 con y sin ese control en la misma muestra 2009-2021; su coeficiente es −0,03 (no significativo). Que β sea mayor en 2009-2021 refleja el periodo, no el control (ver punto 5).
+4. **Asociación condicional positiva y robusta.** Se mantiene con la definición por nacionalidad (1,02), con el precio del 4.º trimestre (1,11), sin provincias atípicas (1,08), sin *outliers* (1,32) y excluyendo provincias de una en una (1,02-1,36). La magnitud es comparable a la de Saiz (2007) para EE. UU. (en torno a 1).
+5. **Heterogeneidad temporal.** β = −0,24 (p = 0,71) en la expansión (2003-2007 en esta muestra), −0,20 (p = 0,73) en la crisis de 2008-2013 y 1,51 (p = 0,001) en la recuperación desde 2014. La estimación sin controles para 1998-2007 era 0,60 (p = 0,06); con la muestra recortada la expansión queda poco representada.
+6. **Causalidad: no demostrada.** El instrumento *shift-share* es relevante (1.ª etapa: 35,8), pero el 2SLS da −0,18 con un intervalo que incluye el cero (p = 0,77); sin controles y en 1998-2021 daba 0,47 (p = 0,35). Que la estimación IV cambie tanto con la muestra indica que es muy imprecisa. **Con estos datos no puede afirmarse que la inmigración cause un aumento de los precios de la vivienda a escala provincial.** Tampoco puede descartarse un efecto moderado.
+7. **Corto frente a medio plazo.** El efecto acumulado a dos años (1,16) es similar al contemporáneo (0,98 en el modelo con retardos): no hay evidencia de que el efecto se amplifique. El segundo retardo es negativo y no significativo (−0,31).
+8. **Diagnósticos.** El test de Wooldridge detecta autocorrelación (p < 0,001), lo que justifica los errores agrupados por provincia. No hay multicolinealidad relevante (VIF máximo: 1,30).
 
 ![Coeficientes por especificación](results/figures/09_coeficientes_especificaciones.png)
 
@@ -110,12 +115,12 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 
 ## Conclusiones principales
 
-1. **Existe una asociación positiva y estable.** En las provincias y años en que llega más población nacida en el extranjero, el precio de la vivienda crece más: unos 1,20 puntos porcentuales por cada flujo equivalente al 1 % de la población, una magnitud similar a la encontrada por Saiz (2007) en EE. UU.
-2. **La relación bruta exagera el vínculo.** Sin efectos fijos el coeficiente es 5,49; la mayor parte de la coincidencia entre inmigración y precios se explica por el ciclo económico nacional común a todas las provincias.
-3. **El resultado no depende de cómo se mida la inmigración.** Es similar con nacidos en el extranjero o con extranjeros, y con flujos o con la variación de la proporción sobre la población total.
-4. **Depende de la fase del ciclo.** La asociación es débil en el *boom* hasta 2007, desaparece en la crisis de 2008-2013 y es más intensa en la recuperación desde 2014.
-5. **No se puede afirmar que sea causal.** Al instrumentar con la red histórica de compatriotas, el efecto baja a 0,47 y deja de ser significativo. Parte de la asociación podría deberse a que los inmigrantes se dirigen a provincias donde la demanda ya estaba creciendo.
-6. **Siguiente paso.** Incorporar controles económicos (renta, paro, construcción) y repetir el análisis a escala municipal para comprobar si el resultado se mantiene.
+1. **Existe una asociación positiva y estable.** En las provincias y años en que llega más población nacida en el extranjero, el precio de la vivienda crece más: unos 1,1 puntos porcentuales por cada flujo equivalente al 1 % de la población, con controles económicos.
+2. **No la explican ni el ciclo económico provincial ni la oferta.** Controlar por el crecimiento del PIB per cápita, el paro provincial y las viviendas terminadas no reduce el coeficiente.
+3. **La relación bruta exagera el vínculo.** Sin efectos fijos el coeficiente es 5,49; la mayor parte de la coincidencia entre inmigración y precios se explica por el ciclo nacional común a todas las provincias.
+4. **Depende de la fase del ciclo.** La asociación desaparece en la crisis de 2008-2013 y es más intensa en la recuperación desde 2014.
+5. **No se puede afirmar que sea causal.** Al instrumentar con la red histórica de compatriotas, el efecto deja de ser significativo y la estimación es muy sensible a la muestra.
+6. **Siguientes pasos.** Renta de los hogares (INE, ADRH, 2015-2024), extensión a 2022-2024 con la Estadística Continua de Población y réplica en R.
 
 ## Estructura del repositorio
 
@@ -141,14 +146,14 @@ que combina el peso inicial de cada nacionalidad en la provincia con su crecimie
 ## Reproducción
 
 ```bash
-git clone https://github.com/lromeronez16-maker/inmigracion-precio-vivienda-espana.git
-cd inmigracion-precio-vivienda-espana
+git clone https://github.com/lromeronez16-maker/immigration-housing-prices-spain.git
+cd immigration-housing-prices-spain
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 pytest -q                                   # tests
 
-python -m src.data_collection               # 1. descarga los controles de Eurostat
+python -m src.data_collection               # 1. descarga los controles (Eurostat, EPA del INE, viviendas terminadas del MIVAU)
 #   2. guarda en data/raw/manual/originales/ las tablas INE 03006 y 03005 (CSV ';')
 #      y el fichero MIVAU VDP006_01, y conviértelas al esquema del proyecto:
 python -m src.official_sources

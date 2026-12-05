@@ -31,8 +31,14 @@ from . import config
 log = logging.getLogger(__name__)
 
 # Conjuntos de controles (se usan solo los disponibles en el panel)
-CONTROLS_DIFF = ["g_pib_pc", "d_tasa_paro", "d_pct_joven", "viv_term_1000hab_l1"]
-CONTROLS_LEVEL = ["ln_pib_pc", "tasa_paro_ccaa", "ln_densidad", "pct_joven_25_34"]
+# - Paro: tasa provincial de la EPA (INE), no la de la comunidad autónoma.
+# - La estructura de edad (pct_joven_25_34) no entra: Eurostat solo la da por provincia desde 2014
+#   y, como las filas con algún control vacío se descartan, recortaría la muestra a 2015-2021.
+# - La oferta (viviendas libres terminadas, MIVAU) solo existe desde 2008: va en un conjunto aparte
+#   para no recortar el modelo principal a 2009-2021.
+CONTROLS_DIFF = ["g_pib_pc", "d_tasa_paro_prov"]
+CONTROLS_SUPPLY = CONTROLS_DIFF + ["viv_term_1000hab_l1"]
+CONTROLS_LEVEL = ["ln_pib_pc", "tasa_paro_prov", "ln_densidad"]
 # Variables nacionales (sin variación provincial): solo en MCO agrupado sin efectos temporales
 NATIONAL_CONTROLS = ["tipo_interes_lp"]
 

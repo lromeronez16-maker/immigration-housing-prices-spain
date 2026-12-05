@@ -1,0 +1,21 @@
+{
+  "fichero": "poblacion_nuts3.csv",
+  "descargado_utc": "2026-12-05T02:01:27+00:00",
+  "sha256": "cc23d028581956ef91eca3421dcb91e8d7418b10300ba222e45214569bd534d6",
+  "fuente": "Eurostat",
+  "dataset": "demo_r_pjanaggr3",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/table",
+  "descripcion": "Población a 1 de enero, total, NUTS-3.",
+  "filtros": {
+    "sex": [
+      "T"
+    ],
+    "age": [
+      "TOTAL"
+    ],
+    "unit": [
+      "NR"
+    ]
+  },
+  "filas": 3096
+}

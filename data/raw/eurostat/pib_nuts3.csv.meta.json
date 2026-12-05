@@ -1,0 +1,15 @@
+{
+  "fichero": "pib_nuts3.csv",
+  "descargado_utc": "2026-12-05T02:01:20+00:00",
+  "sha256": "32c84bfda447aebb2bf30c01090e33674fca1c8910ae4439e3d55241fb20dfbb",
+  "fuente": "Eurostat",
+  "dataset": "nama_10r_3gdp",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/nama_10r_3gdp/default/table",
+  "descripcion": "PIB a precios corrientes de mercado, millones de euros, NUTS-3.",
+  "filtros": {
+    "unit": [
+      "MIO_EUR"
+    ]
+  },
+  "filas": 2225
+}

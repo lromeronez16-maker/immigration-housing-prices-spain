@@ -109,6 +109,7 @@ PROVINCES: list[tuple[str, str, str, str, list[str]]] = [
 PROVINCE_CODES = [p[0] for p in PROVINCES]
 PROVINCE_NAME = {p[0]: p[1] for p in PROVINCES}
 PROVINCE_CCAA = {p[0]: p[2] for p in PROVINCES}
+PROVINCE_CODE_BY_NAME = {p[1]: p[0] for p in PROVINCES}
 PROVINCE_NUTS2 = {p[0]: p[3] for p in PROVINCES}
 NUTS3_TO_PROVINCE = {n3: p[0] for p in PROVINCES for n3 in p[4]}
 

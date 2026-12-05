@@ -1,0 +1,24 @@
+{
+  "fichero": "paro_nuts2.csv",
+  "descargado_utc": "2026-12-05T02:01:55+00:00",
+  "sha256": "c9303e7af50890685cf47ddd038a0407d2a42a8cec22d9e71fac5e3df28ce393",
+  "fuente": "Eurostat",
+  "dataset": "lfst_r_lfu3rt",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/lfst_r_lfu3rt/default/table",
+  "descripcion": "Tasa de paro (% población activa 15-74), NUTS-2 (CCAA). EPA armonizada.",
+  "filtros": {
+    "sex": [
+      "T"
+    ],
+    "age": [
+      "Y15-74"
+    ],
+    "unit": [
+      "PC"
+    ],
+    "isced11": [
+      "TOTAL"
+    ]
+  },
+  "filas": 729
+}

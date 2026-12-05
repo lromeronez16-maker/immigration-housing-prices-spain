@@ -1,0 +1,18 @@
+{
+  "fichero": "superficie_nuts3.csv",
+  "descargado_utc": "2026-12-05T02:01:50+00:00",
+  "sha256": "d74d7255cb8daffaf7493ef8cd4447ed585743717f2cad7c8835c652b1c659ef",
+  "fuente": "Eurostat",
+  "dataset": "demo_r_d3area",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_d3area/default/table",
+  "descripcion": "Superficie total en km², NUTS-3.",
+  "filtros": {
+    "unit": [
+      "KM2"
+    ],
+    "landuse": [
+      "TOTAL"
+    ]
+  },
+  "filas": 2236
+}

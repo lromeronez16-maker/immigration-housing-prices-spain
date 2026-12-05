@@ -28,11 +28,26 @@ Notas:
 - La tasa de paro solo existe en Eurostat por CCAA. Se asigna a cada provincia el valor de su comunidad. Una alternativa provincial es la EPA del INE (tabla de tasas de paro por provincia), que puede descargarse con `--ine <id>`.
 - Los códigos de los datasets son los vigentes en noviembre de 2026. Si Eurostat los renombra, la descarga fallará con un mensaje explícito y los demás datasets se descargarán igualmente.
 
+## Paro provincial y viviendas terminadas (descarga automática, añadidos en diciembre de 2026)
+
+`python -m src.data_collection` descarga también estas dos fuentes, cada una con su `.meta.json`:
+
+| Fichero | Organismo / tabla | Contenido | Cobertura | Tratamiento |
+|---|---|---|---|---|
+| `data/raw/ine/ine_tabla_65349.json` | INE, EPA, tabla [65349](https://www.ine.es/jaxiT3/Tabla.htm?t=65349) "Tasas de actividad, paro y empleo por provincia y sexo" | Tasa de paro (%), población de 16 y más años, trimestral | 2002T1 en adelante | Ambos sexos; media anual de los 4 trimestres, solo años completos → `tasa_paro_prov` |
+| `data/raw/mitma/mivau_VDP005_01.csv` | MIVAU, datos abiertos [VDP005_01](https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP005_01.csv) | Viviendas iniciadas y terminadas por régimen, provincia y mes | 2008-01 en adelante | Solo vivienda libre terminada; suma de los 12 meses, solo años completos → `viviendas_terminadas` |
+
+Notas:
+- La EPA es una encuesta: en provincias pequeñas el error muestral trimestral es alto. Promediar los 4 trimestres lo reduce, pero no lo elimina.
+- La tasa de paro de la EPA (INE, 16+ años) y la de Eurostat (15-74 años) no son idénticas: en las comunidades uniprovinciales difieren en décimas.
+- Las viviendas terminadas proceden de los certificados de fin de obra de los colegios de aparejadores. Comprobación: el total nacional de 2018 (58.853) es cercano a la cifra publicada por Fomento en marzo de 2019 (59.377); la diferencia se debe a revisiones posteriores.
+- Como la serie de terminadas empieza en 2008, entra en una especificación aparte (2009-2021) y no en el modelo principal.
+
 ## API del INE (opcional, automática si se conoce el identificador)
 
 `python -m src.data_collection --ine <id>` descarga cualquier tabla de INEbase por su identificador: es el número `t=` en la URL `https://www.ine.es/jaxiT3/Tabla.htm?t=<id>`. Usa el servicio JSON `https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/<id>?tip=AM` y `ine_json_to_long()` lo aplana a formato largo.
 
-**No se fijan identificadores de tabla en el código** porque no se han verificado desde el entorno de desarrollo, que no tenía acceso a ine.es. Deben consultarse en INEbase.
+La tabla de la EPA (65349) está fijada en `INE_TABLES_DEFAULT` (`src/data_collection.py`) y se verificó en diciembre de 2026. Otros identificadores deben consultarse en INEbase.
 
 ## Descarga manual (obligatoria)
 

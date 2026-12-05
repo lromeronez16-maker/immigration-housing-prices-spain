@@ -1,0 +1,15 @@
+{
+  "fichero": "tipo_interes_lp.csv",
+  "descargado_utc": "2026-12-05T02:01:57+00:00",
+  "sha256": "aa6539a64188201c0a01368e369264378e1a928161c6e1f1739a44844cc141a3",
+  "fuente": "Eurostat",
+  "dataset": "irt_lt_mcby_a",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/irt_lt_mcby_a/default/table",
+  "descripcion": "Rendimiento de la deuda pública a 10 años (criterio de convergencia), España, anual.",
+  "filtros": {
+    "geo": [
+      "ES"
+    ]
+  },
+  "filas": 77
+}

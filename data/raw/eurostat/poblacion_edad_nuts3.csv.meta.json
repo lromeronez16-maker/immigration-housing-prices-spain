@@ -1,0 +1,23 @@
+{
+  "fichero": "poblacion_edad_nuts3.csv",
+  "descargado_utc": "2026-12-05T02:01:48+00:00",
+  "sha256": "59c789593fc9f6b50f04522a6cfc6a8b573f3f0258f342cb7e0ce4d4c9fb6ffe",
+  "fuente": "Eurostat",
+  "dataset": "demo_r_pjangrp3",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjangrp3/default/table",
+  "descripcion": "Población a 1 de enero por grupos quinquenales de edad, NUTS-3.",
+  "filtros": {
+    "sex": [
+      "T"
+    ],
+    "unit": [
+      "NR"
+    ],
+    "age": [
+      "TOTAL",
+      "Y25-29",
+      "Y30-34"
+    ]
+  },
+  "filas": 3096
+}

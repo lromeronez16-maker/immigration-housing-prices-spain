@@ -1,9 +1,12 @@
 {
   "wald_controles": {
-    "variables": [],
-    "stat": NaN,
-    "df": 0,
-    "pvalue": NaN
+    "variables": [
+      "g_pib_pc",
+      "d_tasa_paro_prov"
+    ],
+    "stat": 10.516804353612098,
+    "df": 2,
+    "pvalue": 0.00520361253252571
   },
   "wald_retardos_flujo": {
     "variables": [
@@ -11,15 +14,15 @@
       "flujo_nacidos_ext_l1",
       "flujo_nacidos_ext_l2"
     ],
-    "stat": 34.177163033930405,
+    "stat": 23.401013838002847,
     "df": 3,
-    "pvalue": 1.817701974154709e-07
+    "pvalue": 3.3310806215889036e-05
   },
   "efecto_acumulado_0_2": {
-    "efecto_acumulado": 1.1445239987727456,
-    "se": 0.3648337769341298,
-    "p": 0.0017062160777265856,
-    "ci_low": 0.4294497959818512,
-    "ci_high": 1.85959820156364
+    "efecto_acumulado": 1.162909041686147,
+    "se": 0.4115103917138718,
+    "p": 0.004714017465950349,
+    "ci_low": 0.35634867392695824,
+    "ci_high": 1.9694694094453356
   }
 }

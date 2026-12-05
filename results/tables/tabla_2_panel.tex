@@ -1,23 +1,35 @@
-\begin{tabular}{lllllll}
+\begin{tabular}{llllllll}
 \toprule
- & (1) EF provincia & (2) EF provincia + año (principal) & (3) Flujo retardado (t-1) & (4) Δ proporción nacidos ext. (p.p.) & (5) Niveles EF provincia + año & (6) Retardos distribuidos (0-2) \\
+ & (1) EF provincia & (2) EF provincia + año (principal) & (3) Flujo retardado (t-1) & (4) Δ proporción nacidos ext. (p.p.) & (5) Niveles EF provincia + año & (6) + oferta: viv. terminadas t-1 (2009+) & (7) Retardos distribuidos (0-2) \\
 \midrule
-flujo\_nacidos\_ext & 6.0933*** & 1.2012*** &  &  &  & 1.1202*** \\
-flujo\_nacidos\_ext (ee) & (0.4034) & (0.2588) &  &  &  & (0.2611) \\
-flujo\_nacidos\_ext\_l1 &  &  & 0.7766*** &  &  & 0.4468** \\
-flujo\_nacidos\_ext\_l1 (ee) &  &  & (0.2393) &  &  & (0.1893) \\
-d\_pct\_nacidos\_ext &  &  &  & 1.5475*** &  &  \\
-d\_pct\_nacidos\_ext (ee) &  &  &  & (0.3034) &  &  \\
-pct\_nacidos\_ext &  &  &  &  & 0.0088* &  \\
-pct\_nacidos\_ext (ee) &  &  &  &  & (0.0045) &  \\
-flujo\_nacidos\_ext\_l2 &  &  &  &  &  & -0.4224* \\
-flujo\_nacidos\_ext\_l2 (ee) &  &  &  &  &  & (0.2275) \\
-Variable dependiente & dln\_precio & dln\_precio & dln\_precio & dln\_precio & ln\_precio & dln\_precio \\
-Efectos fijos & provincia & provincia + año & provincia + año & provincia + año & provincia + año & provincia + año \\
-Errores estándar & cluster provincia & cluster provincia & cluster provincia & cluster provincia & cluster provincia & cluster provincia \\
-Observaciones & 1216 & 1216 & 1166 & 1216 & 1276 & 1116 \\
-Provincias & 52 & 52 & 52 & 52 & 52 & 52 \\
-R² (within si EF) & 0.360 & 0.128 & 0.058 & 0.143 & 0.162 & 0.144 \\
-F primera etapa &  &  &  &  &  &  \\
+flujo\_nacidos\_ext & 4.9507*** & 1.1164*** &  &  &  & 1.6061*** & 0.9778*** \\
+flujo\_nacidos\_ext (ee) & (0.3708) & (0.3487) &  &  &  & (0.5385) & (0.3190) \\
+g\_pib\_pc & 0.4903*** & 0.1263*** & 0.1098** & 0.1255*** &  & 0.0988** & 0.1264*** \\
+g\_pib\_pc (ee) & (0.0407) & (0.0419) & (0.0426) & (0.0422) &  & (0.0420) & (0.0428) \\
+d\_tasa\_paro\_prov & -0.4421*** & -0.1054* & -0.1382** & -0.1036* &  & -0.0750 & -0.1173** \\
+d\_tasa\_paro\_prov (ee) & (0.0601) & (0.0579) & (0.0601) & (0.0583) &  & (0.0702) & (0.0593) \\
+flujo\_nacidos\_ext\_l1 &  &  & 0.7672*** &  &  &  & 0.4922** \\
+flujo\_nacidos\_ext\_l1 (ee) &  &  & (0.2645) &  &  &  & (0.1977) \\
+d\_pct\_nacidos\_ext &  &  &  & 1.4585*** &  &  &  \\
+d\_pct\_nacidos\_ext (ee) &  &  &  & (0.4298) &  &  &  \\
+pct\_nacidos\_ext &  &  &  &  & 0.0044 &  &  \\
+pct\_nacidos\_ext (ee) &  &  &  &  & (0.0079) &  &  \\
+ln\_pib\_pc &  &  &  &  & 0.4314*** &  &  \\
+ln\_pib\_pc (ee) &  &  &  &  & (0.1457) &  &  \\
+tasa\_paro\_prov &  &  &  &  & -0.0005 &  &  \\
+tasa\_paro\_prov (ee) &  &  &  &  & (0.0019) &  &  \\
+ln\_densidad &  &  &  &  & 0.4307 &  &  \\
+ln\_densidad (ee) &  &  &  &  & (0.3370) &  &  \\
+viv\_term\_1000hab\_l1 &  &  &  &  &  & -0.0253 &  \\
+viv\_term\_1000hab\_l1 (ee) &  &  &  &  &  & (0.0506) &  \\
+flujo\_nacidos\_ext\_l2 &  &  &  &  &  &  & -0.3071 \\
+flujo\_nacidos\_ext\_l2 (ee) &  &  &  &  &  &  & (0.1964) \\
+Variable dependiente & dln\_precio & dln\_precio & dln\_precio & dln\_precio & ln\_precio & dln\_precio & dln\_precio \\
+Efectos fijos & provincia & provincia + año & provincia + año & provincia + año & provincia + año & provincia + año & provincia + año \\
+Errores estándar & cluster provincia & cluster provincia & cluster provincia & cluster provincia & cluster provincia & cluster provincia & cluster provincia \\
+Observaciones & 966 & 966 & 966 & 966 & 1026 & 658 & 966 \\
+Provincias & 52 & 52 & 52 & 52 & 52 & 52 & 52 \\
+R² (within si EF) & 0.537 & 0.225 & 0.172 & 0.236 & 0.142 & 0.271 & 0.235 \\
+F primera etapa &  &  &  &  &  &  &  \\
 \bottomrule
 \end{tabular}

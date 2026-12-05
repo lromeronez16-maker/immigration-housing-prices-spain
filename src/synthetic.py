@@ -79,4 +79,7 @@ def make_synthetic_panel(seed: int = 42) -> pd.DataFrame:
             })
     df = pd.DataFrame(rows)
     df.attrs["SINTETICO"] = True
+    # Paro provincial sintético: igual al de la CCAA (no se hace otra extracción aleatoria
+    # para no alterar la secuencia del generador ni los datos de los tests)
+    df["tasa_paro_prov"] = df["tasa_paro_ccaa"]
     return df

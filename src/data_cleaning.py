@@ -192,6 +192,73 @@ def build_eurostat_controls(raw_dir: Path = config.RAW_EUROSTAT) -> pd.DataFrame
 
 
 # --------------------------------------------------------------------------------------
+# Paro provincial (EPA, INE)
+# --------------------------------------------------------------------------------------
+EPA_TABLE = "65349"
+
+
+def _ine_province_code(name: str) -> str | None:
+    """Traduce el nombre de provincia del INE a su código. El INE escribe algunos nombres con el
+    artículo detrás ("Palmas, Las", "Balears, Illes"); se reordenan antes de buscar."""
+    name = name.strip()
+    if name in config.PROVINCE_CODE_BY_NAME:
+        return config.PROVINCE_CODE_BY_NAME[name]
+    if ", " in name:
+        base, art = name.split(", ", 1)
+        return config.PROVINCE_CODE_BY_NAME.get(f"{art} {base}")
+    return None
+
+
+def build_epa_provincial(raw_dir: Path = config.RAW_INE, table_id: str = EPA_TABLE) -> pd.DataFrame | None:
+    """Tasa de paro provincial (ambos sexos, 16+ años) como media anual de los 4 trimestres de la EPA.
+
+    Solo se conservan los años con los 4 trimestres publicados, igual que con los precios.
+    La EPA es una encuesta: en provincias pequeñas el error muestral trimestral es alto, y promediar
+    los 4 trimestres lo reduce.
+    """
+    from .data_collection import ine_json_to_long
+
+    path = Path(raw_dir) / f"ine_tabla_{table_id}.json"
+    if not path.exists():
+        log.info("No está la tabla EPA %s; se omite el paro provincial", table_id)
+        return None
+    d = ine_json_to_long(path)
+    meta = d["metadatos"].str.split(" | ", regex=False)
+    d = d[meta.apply(lambda m: "Tasa de paro de la población" in m and "Ambos sexos" in m)].copy()
+    meta = d["metadatos"].str.split(" | ", regex=False)
+    d["provincia_cod"] = meta.apply(lambda m: next((c for c in map(_ine_province_code, m) if c), None))
+    d = d.dropna(subset=["provincia_cod", "valor"])
+    a = d.groupby(["provincia_cod", "anio"]).agg(tasa_paro_prov=("valor", "mean"), n_trim=("valor", "size"))
+    a = a[a["n_trim"] == 4].drop(columns="n_trim").reset_index()
+    a["anio"] = a["anio"].astype(int)
+    return a
+
+
+# --------------------------------------------------------------------------------------
+# Viviendas libres terminadas (MIVAU, VDP005_01)
+# --------------------------------------------------------------------------------------
+def build_mivau_terminadas(raw_dir: Path = config.RAW_MITMA, code: str = "VDP005_01") -> pd.DataFrame | None:
+    """Viviendas libres terminadas por provincia y año (suma de los 12 meses).
+
+    Serie disponible desde 2008. Solo se conservan los años con los 12 meses publicados.
+    Las terminadas proceden de los certificados de fin de obra de los colegios de aparejadores.
+    """
+    path = Path(raw_dir) / f"mivau_{code}.csv"
+    if not path.exists():
+        log.info("No está %s; se omiten las viviendas terminadas", path.name)
+        return None
+    d = pd.read_csv(path, sep=";", encoding="utf-8-sig", dtype={"COD_PROV": str})
+    d = d[d["ESTADO_CONSTRUCCION"].str.strip().eq("Terminada")
+          & d["REGIMEN_VIVIENDA"].str.strip().str.startswith("Libre")]
+    d["provincia_cod"] = d["COD_PROV"].str.zfill(2)
+    a = d.groupby(["provincia_cod", "ANIO"]).agg(viviendas_terminadas=("NUM_VIVIENDAS", "sum"),
+                                                 n_meses=("MES", "nunique"))
+    a = a[a["n_meses"] == 12].drop(columns="n_meses").reset_index().rename(columns={"ANIO": "anio"})
+    a["anio"] = a["anio"].astype(int)
+    return a
+
+
+# --------------------------------------------------------------------------------------
 # Variables derivadas
 # --------------------------------------------------------------------------------------
 def _lag(df: pd.DataFrame, col: str, k: int = 1) -> pd.Series:
@@ -246,6 +313,8 @@ def add_derived_variables(df: pd.DataFrame) -> pd.DataFrame:
         df["ln_densidad"] = np.log(df["poblacion"] / df["superficie_km2"])
     if "tasa_paro_ccaa" in df.columns:
         df["d_tasa_paro"] = df["tasa_paro_ccaa"] - _lag(df, "tasa_paro_ccaa")
+    if "tasa_paro_prov" in df.columns:
+        df["d_tasa_paro_prov"] = df["tasa_paro_prov"] - _lag(df, "tasa_paro_prov")
     if "pct_joven_25_34" in df.columns:
         df["d_pct_joven"] = df["pct_joven_25_34"] - _lag(df, "pct_joven_25_34")
     if {"viviendas_terminadas", "poblacion"}.issubset(df.columns):
@@ -277,6 +346,7 @@ def validate_panel(df: pd.DataFrame) -> dict:
         "pct_nacidos_ext": (0, 100),
         "pct_extranjeros": (0, 100),
         "tasa_paro_ccaa": (0, 60),
+        "tasa_paro_prov": (0, 60),
         "pct_joven_25_34": (0, 50),
     }
     for col, (lo, hi) in checks.items():
@@ -319,11 +389,16 @@ def build_panel(manual_dir: Path = config.RAW_MANUAL, raw_eurostat: Path = confi
     log.info("Ventana común precios-inmigración: %s-%s", common[0], common[-1])
     panel = precios_a.merge(inm, on=["provincia_cod", "anio"], how="outer")
     viv = load_manual("viviendas_terminadas.csv", manual_dir)
+    if viv is None:
+        viv = build_mivau_terminadas()
     if viv is not None:
         panel = panel.merge(viv, on=["provincia_cod", "anio"], how="left")
     controls = build_eurostat_controls(raw_eurostat)
     if len(controls):
         panel = panel.merge(controls, on=["provincia_cod", "anio"], how="left")
+    epa = build_epa_provincial()
+    if epa is not None:
+        panel = panel.merge(epa, on=["provincia_cod", "anio"], how="left")
     panel = add_derived_variables(panel)
     report = validate_panel(panel)
     log.info("Panel construido: %s", {k: v for k, v in report.items() if k != "missing_pct"})

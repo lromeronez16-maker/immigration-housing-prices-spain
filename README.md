@@ -3,11 +3,11 @@
 
 🌐 **English** · [Español](README.es.md)
 
-![tests](https://github.com/lromeronez16-maker/inmigracion-precio-vivienda-espana/actions/workflows/tests.yml/badge.svg)
+![tests](https://github.com/lromeronez16-maker/immigration-housing-prices-spain/actions/workflows/tests.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Project status:** estimated with official data from INE (Municipal Register, tables 03005 and 03006) and MIVAU (appraised housing values, VDP006_01) for **52 provinces, 1997-2021**.
+> **Project status:** estimated with official data from INE (Municipal Register, tables 03005 and 03006; Labour Force Survey, table 65349), MIVAU (appraised housing values, VDP006_01; completed dwellings, VDP005_01) and Eurostat (provincial GDP) for **52 provinces, 1997-2021**. Main model with economic controls: 2003-2021.
 
 ---
 
@@ -48,9 +48,9 @@ Theory, transmission mechanisms and offsetting effects: [`docs/methodology.md`](
 | Foreign-born population | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
 | Foreign nationals (by nationality) | Stock on 1 January | INE, Municipal Register (Padrón) | Province |
 | GDP, population, age structure, area | GDP per capita, % population aged 25-34, density (inhabitants/km²) | Eurostat | NUTS-3 → province |
-| Unemployment rate | % of labour force aged 15-74 | Eurostat (Labour Force Survey) | Region (CCAA) |
+| Unemployment rate | % of labour force aged 16+ (average of the 4 quarters) | INE, Labour Force Survey (EPA, table 65349) | Province |
 | 10-year interest rate | 10-year government bond yield (%) | Eurostat | Spain |
-| Completed dwellings | Completed free-market dwellings per 1,000 inhabitants | MIVAU | Province |
+| Completed dwellings | Completed free-market dwellings per 1,000 inhabitants (from 2008) | MIVAU (VDP005_01) | Province |
 
 The project explicitly distinguishes between the **foreign-born population** (country of birth), **foreign nationals** (citizenship) and **net flows**; they are not treated as equivalent. Sources, download paths and unavailable data are documented in [`docs/data_sources.md`](docs/data_sources.md) (in Spanish).
 
@@ -80,31 +80,36 @@ which combines each nationality's initial share in the province with its nationa
 
 ## Results
 
-> All figures come from `results/` and are generated automatically by `python -m src.run_pipeline`. Sample: 52 provinces, 1997-2021 (1,216 province-year observations in the main model). Standard errors clustered by province. **No economic controls.**
+> All figures come from `results/` and are generated automatically by `python -m src.run_pipeline`. Full sample: 52 provinces, 1997-2021. **Main model with economic controls**: GDP per capita growth (Eurostat) and change in the provincial unemployment rate (EPA), 2003-2021, 966 province-year observations. Standard errors clustered by province.
 
 ![National trends](results/figures/01_evolucion_nacional.png)
 
 ### Main results
 
-| Specification | β | 95% CI | p |
-|---|---|---|---|
-| Pooled OLS (no fixed effects) | 5.49 | — | <0.001 |
-| **Province + year FE (main)** | **1.20** | 0.69 to 1.71 | <0.001 |
-| Change in foreign-born share (pp) | 1.55 | 0.95 to 2.14 | <0.001 |
-| Cumulative effect, lags 0-2 | 1.14 | 0.43 to 1.86 | 0.002 |
-| Levels: ln price on % foreign-born | 0.0088 | −0.0001 to 0.018 | 0.051 |
-| **2SLS shift-share** (first stage: 47.8) | **0.47** | −0.51 to 1.45 | 0.345 |
+| Specification | Sample | β | 95% CI | p |
+|---|---|---|---|---|
+| Pooled OLS (no fixed effects, no controls) | 1998-2021 | 5.49 | — | <0.001 |
+| Province + year FE, no controls | 1998-2021 | 1.20 | 0.69 to 1.71 | <0.001 |
+| Province + year FE, no controls, **same sample as main model** | 2003-2021 | 1.02 | 0.32 to 1.72 | 0.004 |
+| **Province + year FE + economic controls (main)** | 2003-2021 | **1.12** | 0.43 to 1.80 | 0.001 |
+| Main + completed dwellings (t−1) | 2009-2021 | 1.61 | 0.55 to 2.66 | 0.003 |
+| Change in foreign-born share (pp) | 2003-2021 | 1.46 | 0.61 to 2.30 | <0.001 |
+| Cumulative effect, lags 0-2 | 2003-2021 | 1.16 | 0.36 to 1.97 | 0.005 |
+| Levels: ln price on % foreign-born | 2002-2021 | 0.004 | −0.011 to 0.020 | 0.58 |
+| **2SLS shift-share** (first stage: 35.8) | 2003-2021 | **−0.18** | −1.43 to 1.07 | 0.77 |
 
 β = percentage points of annual price growth associated with a net increase in foreign-born residents equal to 1% of the provincial population.
 
 ### Interpretation
 
-1. **The raw correlation is misleading.** Without fixed effects, β ≈ 5.5. Controlling for province and year, it falls to 1.2. Much of the raw association reflects immigration and prices moving together over the national cycle (the 1998-2007 boom, the crisis, the recovery), not differences between provinces.
-2. **A positive and robust conditional association.** With fixed effects, a net inflow equal to 1% of the population is associated with about 1.2 pp higher price growth that year. The result holds with the nationality-based definition (1.10), with the change in share (1.55), with the fourth-quarter price (1.20), without atypical provinces (1.19), without outliers (1.35) and when dropping provinces one at a time (1.13-1.36). The magnitude is comparable to Saiz (2007) for the US (around 1).
-3. **Differences over time.** β = 0.60 (p = 0.06) in the expansion up to 2007, −0.33 (p = 0.57) in the 2008-2013 crisis and 1.52 (p = 0.001) in the recovery since 2014.
-4. **Causality: not established.** The shift-share instrument is strong (first stage: 47.8), but the 2SLS estimate is 0.47 with a confidence interval that includes zero (p = 0.35). The reduced form is not significant either. The IV estimate is smaller than the fixed-effects one, which is consistent with part of the association reflecting immigrants moving to provinces where demand was already rising. Even so, the estimate is too imprecise to say this with confidence. **These data do not show that immigration causes higher housing prices at the provincial level.** A moderate effect cannot be ruled out either.
-5. **Short vs. medium run.** The cumulative two-year effect (1.14) is practically the same as the contemporaneous one (1.12): there is no evidence that the effect builds up over time. The second lag is negative (−0.42, p < 0.10).
-6. **Diagnostics.** Wooldridge's test detects serial correlation (p < 0.001), which justifies clustering by province. There is no relevant multicollinearity (VIF ≈ 1).
+1. **The raw correlation is misleading.** Without fixed effects, β ≈ 5.5 (4.6 with controls). With province and year fixed effects it falls to 1.0-1.2. Much of the raw association reflects immigration and prices moving together over the national cycle, not differences between provinces.
+2. **Economic controls do not explain the association.** In the same sample (2003-2021), β goes from 1.02 without controls to 1.12 with them. The controls have the expected signs (GDP per capita growth: +0.13; change in unemployment: −0.11) and are jointly significant (Wald, p = 0.005). The gap with the full-sample 1.20 comes from the change in sample (provincial EPA data start in 2002), not from the controls.
+3. **Housing supply does not explain it either.** Completed free-market dwellings (MIVAU, from 2008) leave β unchanged: 1.61 with and without that control in the same 2009-2021 sample; its own coefficient is −0.03 (not significant). The higher β in 2009-2021 reflects the period, not the control (see point 5).
+4. **A positive and robust conditional association.** It holds with the nationality-based definition (1.02), with the fourth-quarter price (1.11), without atypical provinces (1.08), without outliers (1.32) and when dropping provinces one at a time (1.02-1.36). The magnitude is comparable to Saiz (2007) for the US (around 1).
+5. **Differences over time.** β = −0.24 (p = 0.71) in the expansion (2003-2007 in this sample), −0.20 (p = 0.73) in the 2008-2013 crisis and 1.51 (p = 0.001) in the recovery since 2014. Without controls, 1998-2007 gave 0.60 (p = 0.06); in the shorter sample the boom years are poorly represented.
+6. **Causality: not established.** The shift-share instrument is relevant (first stage: 35.8), but the 2SLS estimate is −0.18 with a confidence interval that includes zero (p = 0.77); without controls over 1998-2021 it was 0.47 (p = 0.35). That the IV estimate moves this much with the sample shows how imprecise it is. **These data do not show that immigration causes higher housing prices at the provincial level.** A moderate effect cannot be ruled out either.
+7. **Short vs. medium run.** The cumulative two-year effect (1.16) is similar to the contemporaneous one (0.98 in the distributed-lag model): no evidence that the effect builds up. The second lag is negative and not significant (−0.31).
+8. **Diagnostics.** Wooldridge's test detects serial correlation (p < 0.001), which justifies clustering by province. There is no relevant multicollinearity (maximum VIF: 1.30).
 
 ![Coefficients by specification](results/figures/09_coeficientes_especificaciones.png)
 
@@ -120,12 +125,12 @@ Tables, figures and the automatic report are in Spanish.
 
 ## Main conclusions
 
-1. **There is a positive and stable association.** In provinces and years with larger inflows of foreign-born residents, housing prices grow faster: about 1.20 percentage points for each inflow equal to 1% of the population, a magnitude similar to that found by Saiz (2007) for the US.
-2. **The raw relationship overstates the link.** Without fixed effects the coefficient is 5.49; most of the co-movement between immigration and prices is explained by the national economic cycle shared by all provinces.
-3. **The result does not depend on how immigration is measured.** It is similar for the foreign-born and for foreign nationals, and for flows or for the change in their share of the total population.
-4. **It depends on the phase of the cycle.** The association is weak during the boom up to 2007, disappears in the 2008-2013 crisis and is stronger during the recovery since 2014.
-5. **It cannot be claimed to be causal.** When instrumented with historical networks of compatriots, the effect falls to 0.47 and is no longer significant. Part of the association may reflect immigrants moving to provinces where demand was already rising.
-6. **Next step.** Add economic controls (income, unemployment, construction) and repeat the analysis at the municipal level to check whether the result holds.
+1. **There is a positive and stable association.** In provinces and years with larger inflows of foreign-born residents, housing prices grow faster: about 1.1 percentage points for each inflow equal to 1% of the population, with economic controls.
+2. **Neither the provincial business cycle nor housing supply explains it.** Controlling for GDP per capita growth, provincial unemployment and completed dwellings does not reduce the coefficient.
+3. **The raw relationship overstates the link.** Without fixed effects the coefficient is 5.49; most of the co-movement between immigration and prices is explained by the national cycle shared by all provinces.
+4. **It depends on the phase of the cycle.** The association disappears in the 2008-2013 crisis and is stronger during the recovery since 2014.
+5. **It cannot be claimed to be causal.** When instrumented with historical networks of compatriots, the effect is no longer significant and the estimate is very sensitive to the sample.
+6. **Next steps.** Household income (INE, ADRH, 2015-2024), extension to 2022-2024 with the Continuous Population Statistics (ECP) and replication in R.
 
 ## Repository structure
 
@@ -154,19 +159,19 @@ Code comments and the documentation in `docs/` are in Spanish.
 ## Reproducing the results
 
 ```bash
-git clone https://github.com/lromeronez16-maker/inmigracion-precio-vivienda-espana.git
-cd inmigracion-precio-vivienda-espana
+git clone https://github.com/lromeronez16-maker/immigration-housing-prices-spain.git
+cd immigration-housing-prices-spain
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 pytest -q                                   # tests
 
+python -m src.data_collection               # downloads the controls (Eurostat, INE EPA, MIVAU completed dwellings)
 python -m src.run_pipeline --skip-download  # panel + models + tables + figures + report
 ```
 
-The converted official data are already in `data/raw/manual/`, so the last command reproduces the results directly.
+The converted Register and price data are already in `data/raw/manual/`. The controls are downloaded by `python -m src.data_collection` (they are not version-controlled; each download leaves a `.meta.json` with URL, date and SHA-256). Without that step the pipeline still runs, but without controls.
 
-- **Adding the Eurostat controls:** run `python -m src.data_collection` before the pipeline.
 - **Rebuilding from the original INE/MIVAU files:** save INE tables 03006 and 03005 and MIVAU file VDP006_01 in `data/raw/manual/originales/`, then run `python -m src.official_sources`.
 - **Checking the code without real data:** run `python -m src.run_pipeline --demo`. It uses **synthetic data**, writes to `results/_demo/` (not version-controlled) and marks every output as not real.
 

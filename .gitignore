@@ -15,3 +15,5 @@ data/raw/ine/*.json
 # Originales del INE demasiado grandes para GitHub (95 MB / 22 MB): se versiona su .meta.json con SHA-256
 data/raw/manual/originales/ine_03006_pais_nacimiento.csv
 data/raw/manual/originales/ine_03005_nacionalidad.csv
+# Descargas del MIVAU (se regeneran con python -m src.data_collection; se versiona el .meta.json)
+data/raw/mitma/*.csv

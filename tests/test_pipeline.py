@@ -156,3 +156,43 @@ def test_official_parsers_number_format():
     assert np.isnan(_num(pd.Series([".."])).iloc[0])
     assert _prov_code(pd.Series(["02 Albacete", "TOTAL ESPAÑA"])).tolist()[0] == "02"
     assert _is_aggregate("UE(27_2020)") and _is_aggregate("ÁFRICA") and not _is_aggregate("APÁTRIDAS")
+
+
+# ---------------------------------------------------------------- EPA provincial
+def test_ine_province_code_reorders_article():
+    assert dc._ine_province_code("Palmas, Las") == dc.config.PROVINCE_CODE_BY_NAME["Las Palmas"]
+    assert dc._ine_province_code("Ciudad Real") == "13"
+    assert dc._ine_province_code("Total Nacional") is None
+
+
+def test_epa_annual_mean_requires_four_quarters(tmp_path):
+    import json
+
+    def serie(tipo, prov, sexo, valores):
+        return {"COD": "X", "Nombre": f"{tipo}. {prov}. {sexo}. Total.",
+                "MetaData": [{"Nombre": tipo}, {"Nombre": prov}, {"Nombre": sexo}, {"Nombre": "Total"}],
+                "Data": [{"Anyo": a, "T3_Periodo": f"T{q}", "Valor": v} for a, q, v in valores]}
+
+    full = [(2002, q, v) for q, v in zip(range(1, 5), [8, 9, 10, 13])]
+    partial = [(2003, 1, 50.0)]  # año incompleto: se descarta
+    data = [
+        serie("Tasa de paro de la población", "Ciudad Real", "Ambos sexos", full + partial),
+        serie("Tasa de paro de la población", "Ciudad Real", "Hombres", [(2002, q, 99) for q in range(1, 5)]),
+        serie("Tasa de actividad", "Ciudad Real", "Ambos sexos", [(2002, q, 60) for q in range(1, 5)]),
+    ]
+    (tmp_path / "ine_tabla_65349.json").write_text(json.dumps(data), encoding="utf-8")
+    out = dc.build_epa_provincial(tmp_path)
+    assert len(out) == 1
+    assert out.iloc[0]["provincia_cod"] == "13" and out.iloc[0]["anio"] == 2002
+    assert out.iloc[0]["tasa_paro_prov"] == 10.0
+
+
+def test_mivau_terminadas_requires_twelve_months(tmp_path):
+    rows = ["COD_CCAA;NOM_CCAA;COD_PROV;NOM_PROV;ANIO;MES;REGIMEN_VIVIENDA;ESTADO_CONSTRUCCION;NUM_VIVIENDAS"]
+    rows += [f"8;CLM;13;Ciudad Real;2010;{m};Libre;Terminada;10" for m in range(1, 13)]
+    rows += [f"8;CLM;13;Ciudad Real;2010;{m};Libres;Iniciada;99" for m in range(1, 13)]  # no cuentan
+    rows += [f"8;CLM;13;Ciudad Real;2011;{m};Libre;Terminada;10" for m in range(1, 7)]  # año incompleto
+    (tmp_path / "mivau_VDP005_01.csv").write_text("﻿" + "\n".join(rows), encoding="utf-8")
+    out = dc.build_mivau_terminadas(tmp_path)
+    assert list(out["anio"]) == [2010]
+    assert out.iloc[0]["provincia_cod"] == "13" and out.iloc[0]["viviendas_terminadas"] == 120
